@@ -68,7 +68,9 @@ class LessonMetadata(BaseModel):
     cognitive_progression: List[str]
     estimated_duration: str
     difficulty_level: str
-    complexity_levels: Optional[List[str]] = []  # Make this field optional with a default empty list
+    scaffolding_summary: Optional[Dict[str, Any]] = None
+    time_breakdown: Optional[Dict[str, Any]] = None
+    adaptations_made: Optional[List[str]] = None
 
 
 class LessonResponse(BaseModel):
