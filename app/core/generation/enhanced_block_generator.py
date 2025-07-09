@@ -28,7 +28,6 @@ class EnhancedBlockGenerator:
         skills: List[SkillSpec],
         context: GenerationContext,
         available_time_minutes: Optional[int] = None,
-        time_flexibility: str = "moderate"
     ) -> Tuple[List[LessonBlock], Dict[str, Any]]:
         """
         Generate blocks with intelligent scaffolding decisions and complexity levels
@@ -37,7 +36,6 @@ class EnhancedBlockGenerator:
             skills: List of skills for the lesson
             context: Generation context
             available_time_minutes: Total available time
-            time_flexibility: How strict the time constraint is
             
         Returns:
             Tuple of (lesson_blocks, scaffolding_summary)
@@ -47,15 +45,13 @@ class EnhancedBlockGenerator:
                 "Starting adaptive block generation",
                 skills=[skill.name for skill in skills],
                 available_time=available_time_minutes,
-                time_flexibility=time_flexibility
             )
             
             # Make scaffolding decisions for each skill
             scaffold_decisions = await self._plan_scaffolding_strategy(
                 skills=skills,
                 context=context,
-                available_time_minutes=available_time_minutes,
-                time_flexibility=time_flexibility
+                available_time_minutes=available_time_minutes
             )
             
             # Generate blocks based on decisions
@@ -128,7 +124,6 @@ class EnhancedBlockGenerator:
         skills: List[SkillSpec],
         context: GenerationContext,
         available_time_minutes: Optional[int] = None,
-        time_flexibility: str = "moderate"
     ) -> List[Dict[str, Any]]:
         """Plan which skills get full scaffolds vs simple prompts"""
         
@@ -157,19 +152,6 @@ class EnhancedBlockGenerator:
                 skill=skill,
                 context=context
             )
-            
-            # Apply time flexibility adjustments
-            if time_flexibility == "strict" and available_time_minutes:
-                # Force more prompts if time is very tight
-                remaining_skills = len(skills) - i
-                remaining_time = available_time_minutes - sum(d["estimated_time"] for d in scaffold_decisions)
-                avg_time_per_remaining = remaining_time / remaining_skills if remaining_skills > 0 else 0
-                
-                if estimated_time > avg_time_per_remaining and use_scaffold:
-                    # Switch to prompt to save time
-                    use_scaffold = False
-                    prompt_data = self.scaffolding_assessor.generate_simple_prompt(skill, context)
-                    estimated_time = self.scaffolding_assessor.estimate_activity_time(False, skill, context)
             
             decision = {
                 "skill_name": skill.name,

@@ -21,8 +21,6 @@ EXAMPLE_INPUT = {
   "step_count": 3,
   "preferred_blocks": ["MapIt", "SayIt"],
   "available_time_minutes": 45,
-  "prefer_variety": True,
-  "time_flexibility": "moderate"
 }
 
 # Corresponding example output lesson format

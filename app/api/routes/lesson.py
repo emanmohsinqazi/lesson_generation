@@ -21,7 +21,7 @@ async def _save_adaptive_lesson_plan(
     lesson_plan = LessonPlan(
         id=lesson_id,
         user_id=user_id,
-        title=f"{request.topic} - {request.grade} {request.subject} (Time-Aware)",
+        title=f"{request.topic} - {request.grade} {request.subject}",
         topic=request.topic,
         grade=request.grade,
         subject=request.subject,
@@ -68,8 +68,6 @@ async def generate_lesson_plan_route(
             available_time_minutes=request.available_time_minutes,
             curriculum=request.curriculum,
             preferred_blocks_input=",".join(request.preferred_blocks),
-            prefer_variety=request.prefer_variety,
-            time_flexibility=request.time_flexibility
         )
 
         if not result:

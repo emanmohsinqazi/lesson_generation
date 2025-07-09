@@ -41,23 +41,6 @@ class LessonRequest(BaseModel):
         le=120,
         description="Available lesson time in minutes"
     )
-
-    prefer_variety: bool = Field(
-        default=True,
-        description="Whether to prioritize variety over strict time constraints"
-    )
-
-    time_flexibility: str = Field(
-        default="moderate",
-        description="How flexible the lesson time is: 'strict', 'moderate', or 'flexible'"
-    )
-
-    @validator('time_flexibility')
-    def validate_time_flexibility(cls, v):
-        if v not in ['strict', 'moderate', 'flexible']:
-            raise ValueError('time_flexibility must be "strict", "moderate", or "flexible"')
-        return v
-
     @validator('available_time_minutes')
     def validate_time_vs_steps(cls, v, values):
         if v is not None and 'step_count' in values:

@@ -1,7 +1,6 @@
-import os
 import json
 import uuid
-import asyncio
+import os
 import logging
 from typing import Optional, Dict, Any, List
 from datetime import datetime
@@ -9,8 +8,13 @@ from openai import OpenAI
 from app.core.rag.resource_retriever import ScaffoldResourceRetriever
 from app.core.rag.s3_utils import get_skill_card_signed_url 
 from app.config import settings
+
 client = OpenAI(api_key=settings.openai_api_key)
 logger = logging.getLogger(__name__)
+project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
+json_path = os.path.join(project_root, 'data', 'skills', 'color_skills.json')
+
+
 scaffold_resource_retriever = ScaffoldResourceRetriever()
 
 async def generate_lesson_plan(
@@ -21,9 +25,7 @@ async def generate_lesson_plan(
     step_count: int,
     available_time_minutes: int,
     curriculum: str = "General",
-    preferred_blocks_input: Any = "",
-    prefer_variety: Optional[bool] = False,
-    time_flexibility: Optional[str] = "moderate"
+    preferred_blocks_input: Any = ""
 ) -> Optional[Dict[str, Any]]:
     color_skills = _load_color_skills()
     skills_by_color_str = "\n".join([f"- {color}: {', '.join(skills)}" for color, skills in color_skills.items()])
@@ -132,9 +134,7 @@ EXAMPLE INPUT:
   "difficulty": 0.5,
   "step_count": 3,
   "preferred_blocks": ["SayIt", "MapIt"],
-  "available_time_minutes": 45,
-  "prefer_variety": true,
-  "time_flexibility": "moderate"
+  "available_time_minutes": 45
 }}
 
 EXPECTED OUTPUT:
@@ -281,55 +281,17 @@ def _generate_fallback_instructions(step: Dict[str, Any]) -> List[str]:
     ]
 
 def _load_color_skills() -> Dict[str, List[str]]:
-    return {
-        "Green": ["eliminate", "extract", "identify", "retrieve"],
-        "Blue": ["categorise", "compare", "connect", "rank", "sequence"],
-        "Yellow": ["amplify", "exemplify", "explain", "validate", "verify"],
-        "Orange": ["adjective", "adverbs", "conjunction", "prepositions", "target vocabulary", "verbs"],
-        "Red": [
-            "combine", "complete", "designate", "elaborate",
-            "generalise", "generate questions", "hypothesis",
-            "imagine", "infer", "integrate", "judge", "new perspective", "summarize"
-        ]
-    }
+    with open(json_path, 'r') as file:
+        color_skills_data = json.load(file)
+    return color_skills_data
 
 
 
 def _clean_json_content(content: str) -> str:
     return content.strip().removeprefix("```json").removesuffix("```").strip()
 
-# def parse_block_preferences(preferred_blocks_input: str, step_count: int) -> List[str]:
-#     valid_blocks = ["sayit", "mapit", "buildit"]
-#     input_blocks = [b.strip().lower() for b in preferred_blocks_input.split() if b.strip().lower() in valid_blocks]
 
-#     if not input_blocks:
-#         # Default increasing progression
-#         pattern = ["SayIt", "MapIt", "BuildIt"]
-#         return (pattern * ((step_count + 2) // 3))[:step_count]
 
-#     input_blocks = sorted(set(input_blocks), key=lambda b: valid_blocks.index(b))
-
-#     if len(input_blocks) == 1:
-#         return [input_blocks[0].capitalize()] * step_count
-
-#     # Use increasing sequence logic:
-#     # Step 1: use the earliest (e.g., SayIt)
-#     # Step 2 and beyond: use next in list (or last repeated)
-#     result = []
-#     result.append(input_blocks[0].capitalize())
-
-#     if len(input_blocks) == 2:
-#         result += [input_blocks[1].capitalize()] * (step_count - 1)
-#     else:
-#         pattern = [b.capitalize() for b in input_blocks]
-#         result += (pattern * ((step_count - 1 + len(pattern) - 1) // len(pattern)))[:step_count - 1]
-
-#     return result
-
-from datetime import datetime
-import logging
-
-logger = logging.getLogger(__name__)
 
 def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> dict:
     blocks = []

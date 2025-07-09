@@ -68,7 +68,6 @@ class TimeAwareLessonService:
                 skills=selected_skills,
                 context=generation_context,
                 available_time_minutes=request.available_time_minutes,
-                time_flexibility=request.time_flexibility
             )
 
             # 5. Create metadata
@@ -117,8 +116,6 @@ class TimeAwareLessonService:
             step_count=request.step_count,
             difficulty=request.difficulty,
             available_time=request.available_time_minutes,
-            time_flexibility=request.time_flexibility,
-            prefer_variety=request.prefer_variety
         )
 
     def _generate_time_aware_sequence(
@@ -126,20 +123,18 @@ class TimeAwareLessonService:
         step_count: int,
         difficulty: float,
         available_time: Optional[int],
-        time_flexibility: str,
-        prefer_variety: bool
     ) -> List[str]:
         if available_time:
             avg_time = available_time / step_count
-            if avg_time < 8 or time_flexibility == "strict":
+            if avg_time < 8:
                 return ["SayIt"] * step_count
             elif avg_time < 12:
                 return ["MapIt"] + ["SayIt"] * (step_count - 1)
             elif avg_time < 18:
-                return self._generate_moderate_time_sequence(step_count, difficulty, prefer_variety)
-        return self._generate_varied_scaffold_sequence(step_count, difficulty, prefer_variety)
+                return self._generate_moderate_time_sequence(step_count, difficulty)
+        return self._generate_varied_scaffold_sequence(step_count, difficulty)
 
-    def _generate_moderate_time_sequence(self, step_count: int, difficulty: float, prefer_variety: bool) -> List[str]:
+    def _generate_moderate_time_sequence(self, step_count: int, difficulty: float) -> List[str]:
         sequence = ["MapIt"]
         if step_count > 1:
             sequence.append("SayIt")
@@ -149,17 +144,14 @@ class TimeAwareLessonService:
             sequence.append("SayIt" if sequence[-1] == "MapIt" else "MapIt")
         return sequence
 
-    def _generate_varied_scaffold_sequence(self, step_count: int, difficulty: float, prefer_variety: bool) -> List[str]:
+    def _generate_varied_scaffold_sequence(self, step_count: int, difficulty: float) -> List[str]:
         base = ["MapIt", "SayIt"]
         if difficulty > 0.5 and step_count >= 3:
             base.append("BuildIt")
         sequence = base[:step_count]
         while len(sequence) < step_count:
-            if prefer_variety and len(sequence) >= 2 and sequence[-1] == sequence[-2]:
-                sequence.append(random.choice([b for b in base if b != sequence[-1]]))
-            else:
-                weights = self._get_scaffold_weights(difficulty)
-                sequence.append(random.choices(list(weights.keys()), list(weights.values()))[0])
+            weights = self._get_scaffold_weights(difficulty)
+            sequence.append(random.choices(list(weights.keys()), list(weights.values()))[0])
         return sequence
 
     def _get_scaffold_weights(self, difficulty: float) -> Dict[str, float]:
@@ -224,8 +216,6 @@ class TimeAwareLessonService:
                 adaptations.append(f"Optimized for {request.available_time_minutes}-minute slot")
             else:
                 adaptations.append("Time-efficient choices used")
-        if request.time_flexibility == "strict":
-            adaptations.append("Strict timing enforced")
         if summary["scaffold_ratio"] < 0.3:
             adaptations.append("Emphasized discussion")
         return adaptations
