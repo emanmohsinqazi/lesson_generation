@@ -5,13 +5,11 @@ import asyncio
 import logging
 from typing import Optional, Dict, Any, List
 from datetime import datetime
-from dotenv import load_dotenv
 from openai import OpenAI
 from app.core.rag.resource_retriever import ScaffoldResourceRetriever
 from app.core.rag.s3_utils import get_skill_card_signed_url 
-load_dotenv()
-api_key = os.getenv("OPENAI_API_KEY")
-client = OpenAI(api_key=api_key)
+from app.config import settings
+client = OpenAI(api_key=settings.openai_api_key)
 logger = logging.getLogger(__name__)
 scaffold_resource_retriever = ScaffoldResourceRetriever()
 
@@ -344,10 +342,6 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
         resources = []
         for scaffold in matched_scaffolds:
             try:
-                skill = scaffold.get("skill", "")
-                color = scaffold.get("color", "Green")
-                icon_url = get_skill_card_signed_url(color, skill)
-
                 resources.append({
                     "type": scaffold.get("content_type", "Document"),
                     "name": scaffold.get("file_name", "Untitled Resource"),
@@ -355,9 +349,7 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
                     "file_name": scaffold.get("file_name"),
                     "file_path": scaffold.get("file_path"),
                     "scaffold_type": scaffold.get("scaffold_type"),
-                    "skill_name": skill,
                     "content": scaffold.get("content", ""),
-                    "icon_url": icon_url
                 })
             except Exception as e:
                 logger.warning(f"Error extracting scaffold resource for step {i}: {e}")
@@ -365,7 +357,8 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
         
         skill_name = step.get("skill", "Unknown Skill")
         color = step.get("color", "Green")
-        skill_icon_url = get_skill_card_signed_url(color, skill_name)
+        
+        icon_url = get_skill_card_signed_url(color, skill_name)
 
         blocks.append({
             "id": f"step_{i}",
@@ -376,7 +369,7 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
             "skill": {
                 "name": skill_name,
                 "color": color,
-                "icon_url": skill_icon_url,
+                "icon_url": icon_url,
                 "category": str(step.get("color_level", "Getting Started"))
             },
             "supporting_question": "What makes this step important?",
@@ -401,7 +394,6 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
     })
 
     return {
-        "lesson_id": f"lesson_{request.get('topic', 'unknown_topic').replace(' ', '_')}",
         "topic": request.get("topic", "Unknown Topic"),
         "grade": request.get("grade", "Unknown Grade"),
         "subject": request.get("subject", "Unknown Subject"),

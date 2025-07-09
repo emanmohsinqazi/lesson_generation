@@ -5,10 +5,6 @@ sys.path.append(str(Path(__file__).parent.parent))
 from app.config import settings
 import requests
 
-print(f"Pinecone API Key (first 5 chars): {settings.pinecone_api_key[:5]}...")
-print(f"Pinecone Environment: {settings.pinecone_environment}")
-print(f"Pinecone Index Name: {settings.pinecone_index_name}")
-
 # Try a simple API call to list indexes
 try:
     headers = {

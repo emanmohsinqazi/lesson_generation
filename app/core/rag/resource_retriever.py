@@ -33,6 +33,7 @@ class ScaffoldResourceRetriever:
             matches = await search_similar_scaffolds(
                 query=query,
                 scaffold_type=scaffold_type,
+                skill_name=skill_name,
                 top_k=top_k
             )
 
