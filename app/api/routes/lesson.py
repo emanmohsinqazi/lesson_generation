@@ -31,6 +31,7 @@ async def _save_adaptive_lesson_plan(
         metadata={**metadata, "generation_type": "time_aware"},
     )
     await storage_service.save_lesson(lesson_plan)
+    
 @router.post("/generatePlan", response_model=LessonResponse)
 async def generate_lesson_plan_route(
     request: LessonRequest,
@@ -77,6 +78,7 @@ async def generate_lesson_plan_route(
         # Transform to structured API model
         response = transform_llm_output_to_lesson_response(result, request.dict())
         lesson_id = str(int(time.time() * 1000))
+        response['lesson_id']=lesson_id
         logger.info("Lesson generation successful", lesson_id=lesson_id, user_id=current_user)
         await _save_adaptive_lesson_plan(
                     lesson_id, request, response["blocks"], response["metadata"], request.user_id
