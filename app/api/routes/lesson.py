@@ -1,16 +1,36 @@
 from fastapi import APIRouter, Depends, HTTPException
 from typing import Optional
 from app.models.requests import LessonRequest
-from app.models.responses import LessonResponse
+from app.models.responses import LessonResponse, LessonMetadata, LessonBlock
 from app.dependencies import get_current_user
 from app.utils.logging import get_logger
 from app.core.generation.lesson_generator import generate_lesson_plan, transform_llm_output_to_lesson_response
+from app.services.storage_service import storage_service
+from app.models.lesson import LessonPlan
+from typing import List, Optional
+import time
 
 router = APIRouter(prefix="/lessons", tags=["lessons"])
 
 logger = get_logger(__name__)
 
 
+async def _save_adaptive_lesson_plan(
+    lesson_id: str, request: LessonRequest, blocks: List[LessonBlock], metadata: LessonMetadata, user_id: str
+):
+    lesson_plan = LessonPlan(
+        id=lesson_id,
+        user_id=user_id,
+        title=f"{request.topic} - {request.grade} {request.subject} (Time-Aware)",
+        topic=request.topic,
+        grade=request.grade,
+        subject=request.subject,
+        curriculum=request.curriculum,
+        difficulty=request.difficulty,
+        blocks=[block for block in blocks],
+        metadata={**metadata, "generation_type": "time_aware"},
+    )
+    await storage_service.save_lesson(lesson_plan)
 @router.post("/generatePlan", response_model=LessonResponse)
 async def generate_lesson_plan_route(
     request: LessonRequest,
@@ -57,6 +77,10 @@ async def generate_lesson_plan_route(
         # Transform to structured API model
         response = transform_llm_output_to_lesson_response(result, request.dict())
         logger.info("Lesson generation successful", lesson_id=response["lesson_id"])
+        lesson_id = str(int(time.time() * 1000))
+        await _save_adaptive_lesson_plan(
+                    lesson_id, request, response["blocks"], response["metadata"], request.user_id
+                )
         return response
 
     except Exception as e:
