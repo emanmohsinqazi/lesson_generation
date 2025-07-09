@@ -2,8 +2,10 @@ from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 from enum import Enum
-
-
+class HealthResponse(BaseModel):
+    status: str
+    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    version: str = "1.0.0"
 class SkillColor(str, Enum):
     GREEN = "Green"
     BLUE = "Blue"
@@ -11,13 +13,11 @@ class SkillColor(str, Enum):
     ORANGE = "Orange"
     RED = "Red"
 
-
 class BlockType(str, Enum):
     MAP_IT = "MapIt"
     SAY_IT = "SayIt"
     BUILD_IT = "BuildIt"
-    PROMPT = "Prompt"  # Simple prompt instead of full scaffold
-
+    PROMPT = "Prompt"
 
 class SkillMetadata(BaseModel):
     name: str
@@ -25,14 +25,22 @@ class SkillMetadata(BaseModel):
     icon_url: str
     category: str
 
-
 class ResourceLink(BaseModel):
     """Link to a supporting resource"""
-    type: str  # "pdf", "video", "image"
+    type: str  # "pdf", "video", "image", etc.
     name: str
     description: Optional[str] = None
     url: str
 
+class ScaffoldResource(BaseModel):
+    id: str
+    content: str
+    content_type: str
+    file_name: str
+    file_path: str
+    scaffold_type: str
+    skill_name: str
+    score: float
 
 class LessonBlock(BaseModel):
     id: str
@@ -42,26 +50,21 @@ class LessonBlock(BaseModel):
     steps: List[str]
     skill: SkillMetadata
     supporting_question: str
-    complexity_level: str
-    complexity_display_name: str
+
+    complexity_level: str  # e.g., "Getting Started", "Thinking Harder", etc.
+    complexity_level_description: Optional[str] = None  
+
+    teacher_instructions: List[str]
+
     media: Optional[List[str]] = []
     sentence_starters: Optional[List[str]] = []
     materials: Optional[List[str]] = []
     target_words: Optional[List[str]] = []
     criteria: Optional[List[str]] = []
     resources: Optional[List[ResourceLink]] = []
-    
-    # Fields for prompt-type blocks
-    interaction_type: Optional[str] = None  # "think_pair_share", "whole_class", etc.
+    interaction_type: Optional[str] = None
     follow_up_questions: Optional[List[str]] = []
     success_indicators: Optional[List[str]] = []
-    
-
-class HealthResponse(BaseModel):
-    status: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
-    version: str = "1.0.0"
-
 
 class LessonMetadata(BaseModel):
     skills_used: List[str]
@@ -71,7 +74,6 @@ class LessonMetadata(BaseModel):
     scaffolding_summary: Optional[Dict[str, Any]] = None
     time_breakdown: Optional[Dict[str, Any]] = None
     adaptations_made: Optional[List[str]] = None
-
 
 class LessonResponse(BaseModel):
     lesson_id: str
@@ -83,3 +85,7 @@ class LessonResponse(BaseModel):
     blocks: List[LessonBlock]
     metadata: LessonMetadata
     generated_at: datetime = Field(default_factory=datetime.utcnow)
+
+    # ✅ These fields are now explicitly included for scaffold info
+    scaffolds: List[Dict[str, Any]] = []
+    scaffold_resources: Optional[List[ScaffoldResource]] = []

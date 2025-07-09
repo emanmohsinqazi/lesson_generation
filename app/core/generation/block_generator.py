@@ -1,4 +1,4 @@
-import uuid
+""" import uuid
 import random
 from typing import Dict, Any, List
 from app.models.lesson import SkillSpec, GenerationContext
@@ -209,3 +209,4 @@ class BlockGenerator:
 
 
 block_generator = BlockGenerator()
+ """

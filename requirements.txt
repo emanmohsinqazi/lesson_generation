@@ -16,6 +16,10 @@ supabase==2.0.0
 # HTTP Client
 httpx
 
+
+#boto3
+boto3==1.39.3
+
 # Utilities
 python-dotenv==1.0.0
 structlog==23.2.0

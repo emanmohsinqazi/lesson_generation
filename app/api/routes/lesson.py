@@ -1,30 +1,29 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
-from typing import List, Optional
-from app.models.requests import LessonRequest, SequenceRequest
+from fastapi import APIRouter, Depends, HTTPException
+from typing import Optional
+from app.models.requests import LessonRequest
 from app.models.responses import LessonResponse
-from app.dependencies import get_authenticated_user, get_current_user
+from app.dependencies import get_current_user
 from app.utils.logging import get_logger
-
-# ✅ Import your new skill selector & block generator
-from app.core.generation.skill_selector import build_skill_sequence
-from app.core.generation.block_generator import block_generator
-from app.models.lesson import GenerationContext
-
-logger = get_logger(__name__)
+from app.core.generation.lesson_generator import generate_lesson_plan, transform_llm_output_to_lesson_response
 
 router = APIRouter(prefix="/lessons", tags=["lessons"])
 
+logger = get_logger(__name__)
+
 
 @router.post("/generatePlan", response_model=LessonResponse)
-async def generate_lesson_plan(
+async def generate_lesson_plan_route(
     request: LessonRequest,
     current_user: Optional[str] = Depends(get_current_user)
 ):
     """
-    Generate an AI lesson plan using your custom skill sequence logic:
-    - Picks preferred blocks (MapIt, SayIt, BuildIt)
-    - Uses color-based skills based on difficulty
-    - Calls OpenAI via block_generator
+    Generate a basic AI-powered lesson plan with scaffolded resources.
+    
+    Features:
+    - OpenAI-generated learning steps with structured objectives
+    - Skill and complexity-aware design
+    - Pinecone-based matching of scaffolded PDF resources
+    - Metadata included in response
     """
     try:
         logger.info(
@@ -32,48 +31,34 @@ async def generate_lesson_plan(
             user_id=current_user,
             topic=request.topic,
             grade=request.grade,
-            subject=request.subject
+            subject=request.subject,
+            time=request.available_time_minutes,
+            preferred_blocks=request.preferred_blocks,
+            curriculum=request.curriculum
         )
 
-        # ✅ 1️⃣ Use provided step_count or default
-        step_count = request.step_count or 3
-
-        # ✅ 2️⃣ Select skills sequence with your new function
-        skills = build_skill_sequence(request.difficulty, step_count)
-
-        # ✅ 3️⃣ Build your generation context for prompt templates
-        context = GenerationContext(
-            grade=request.grade,
-            subject=request.subject,
+        # Generate lesson structure from LLM
+        result = await generate_lesson_plan(
             topic=request.topic,
-            curriculum=request.curriculum,
-            difficulty=request.difficulty
-        )
-
-        # ✅ 4️⃣ Call the new GPT-based block generator
-        blocks = await block_generator.generate_multiple_blocks(skills, context)
-
-        # ✅ 5️⃣ Build LessonResponse to match your API contract
-        lesson_response = LessonResponse(
-            lesson_id="lesson_" + request.topic.replace(" ", "_"),
-            blocks=blocks,
-            difficulty=request.difficulty,
-            grade=request.grade,
             subject=request.subject,
-            metadata={
-                "estimated_duration": f"{len(blocks) * 20} minutes",
-                "skills_used": [skill.name for skill in skills]
-            }
+            grade=request.grade,
+            difficulty=request.difficulty,
+            step_count=request.step_count,
+            available_time_minutes=request.available_time_minutes,
+            curriculum=request.curriculum,
+            preferred_blocks_input=",".join(request.preferred_blocks),
+            prefer_variety=request.prefer_variety,
+            time_flexibility=request.time_flexibility
         )
 
-        logger.info(
-            "Lesson generated successfully",
-            lesson_id=lesson_response.lesson_id,
-            blocks_count=len(lesson_response.blocks)
-        )
+        if not result:
+            raise HTTPException(status_code=500, detail="Lesson generation failed")
 
-        return lesson_response
+        # Transform to structured API model
+        response = transform_llm_output_to_lesson_response(result, request.dict())
+        logger.info("Lesson generation successful", lesson_id=response["lesson_id"])
+        return response
 
     except Exception as e:
-        logger.error("Failed to generate lesson plan", error=str(e))
-        raise HTTPException(status_code=500, detail="Failed to generate lesson plan")
+        logger.error("Error during lesson generation", error=str(e))
+        raise HTTPException(status_code=500, detail="Lesson generation error")

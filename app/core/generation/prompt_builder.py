@@ -18,13 +18,10 @@ class PromptBuilder:
 
         self.templates_path = Path(templates_path)
         self._templates_data = None
-        self._jinja_env = Environment(
-            loader=FileSystemLoader(str(self.templates_path.parent))
-        )
+        self._jinja_env = Environment(loader=FileSystemLoader(str(self.templates_path.parent)))
         self._load_templates()
 
     def _load_templates(self):
-        """Load prompt templates from JSON file."""
         try:
             templates_file = self.templates_path / "base_templates.json"
             with open(templates_file, 'r') as f:
@@ -38,14 +35,16 @@ class PromptBuilder:
         self,
         skill: SkillSpec,
         context: GenerationContext,
-        rag_context: str = None
+        rag_context: str = None,
+        resource_file_name: str = None
     ) -> str:
-        """
-        Build a complete prompt for generating a lesson block.
-        """
         try:
             template_text = self._get_template(skill.block_type, skill.name)
             template = Template(template_text)
+
+            curriculum_context = rag_context or context.curriculum_context or "No specific curriculum context available."
+            if resource_file_name:
+                curriculum_context += f"\n\nA relevant resource was retrieved: {resource_file_name}. If useful, include it in the 'scaffolds' field of the output."
 
             template_vars = {
                 'grade': context.grade,
@@ -57,7 +56,7 @@ class PromptBuilder:
                 'skill_color': skill.color,
                 'block_type': skill.block_type,
                 'example_question': skill.example_question,
-                'curriculum_context': rag_context or context.curriculum_context or "No specific curriculum context available.",
+                'curriculum_context': curriculum_context,
                 'difficulty_text': self._get_difficulty_text(context.difficulty)
             }
 
@@ -68,27 +67,18 @@ class PromptBuilder:
 
             # Add JSON schema instruction at the end
             schema_instruction = self._get_schema_instruction(skill.block_type)
-            complete_prompt = f"{prompt}\n\n{schema_instruction}"
-
-            logger.debug(
-                "Prompt built successfully",
-                skill=skill.name,
-                block_type=skill.block_type,
-                prompt_length=len(complete_prompt)
-            )
-
-            return complete_prompt
+            return f"{prompt}\n\n{schema_instruction}"
 
         except Exception as e:
             logger.error("Error building prompt", error=str(e), skill=skill.name)
             raise ValidationError(f"Failed to build prompt: {str(e)}")
 
     def _get_template(self, block_type: str, skill_name: str) -> str:
-        """Return template for given block type and skill name, or fallback."""
         try:
             if block_type in self._templates_data and skill_name in self._templates_data[block_type]:
                 return self._templates_data[block_type][skill_name]['template']
 
+            # Fallback generic template with 3 teacher instructions
             generic_templates = {
                 'MapIt': """Create a MapIt activity for {{grade}} students learning about {{topic}} in {{subject}}.
 
@@ -99,11 +89,12 @@ Curriculum Context:
 
 Focus on sorting, ranking, or connecting ideas.
 
-Return JSON:
-- title
-- description
-- steps
-- supporting_question""",
+Return ONLY valid JSON with:
+- title, description
+- steps (at least 3)
+- supporting_question
+- teacher_instructions: 3 short, helpful instructions for teachers
+- scaffolds (if relevant)""",
 
                 'SayIt': """Create a SayIt discussion activity for {{grade}} students about {{topic}} in {{subject}}.
 
@@ -114,12 +105,12 @@ Curriculum Context:
 
 Focus on speaking and discussion.
 
-Return JSON:
-- title
-- description
-- steps
+Return ONLY valid JSON with:
+- title, description
+- steps (at least 3)
 - supporting_question
-- sentence_starters""",
+- teacher_instructions: 3 specific teaching tips
+- scaffolds (if relevant)""",
 
                 'BuildIt': """Create a BuildIt hands-on activity for {{grade}} students about {{topic}} in {{subject}}.
 
@@ -130,12 +121,12 @@ Curriculum Context:
 
 Focus on building or creating.
 
-Return JSON:
-- title
-- description
-- steps
+Return ONLY valid JSON with:
+- title, description
+- steps (at least 3)
 - supporting_question
-- materials"""
+- teacher_instructions: 3 concise suggestions to support facilitation
+- scaffolds (if applicable)"""
             }
 
             if block_type in generic_templates:
@@ -148,7 +139,6 @@ Return JSON:
             raise
 
     def _get_difficulty_text(self, difficulty: float) -> str:
-        """Difficulty level description."""
         if difficulty <= 0.3:
             return "simple and foundational"
         elif difficulty <= 0.5:
@@ -159,14 +149,27 @@ Return JSON:
             return "advanced and complex"
 
     def _get_schema_instruction(self, block_type: str) -> str:
-        """Return JSON output schema instruction."""
         base_schema = """
 IMPORTANT: Return ONLY valid JSON:
 {
   "title": "Title here",
   "description": "Activity description",
   "steps": ["Step 1", "Step 2", "Step 3"],
-  "supporting_question": "Open-ended question"
+  "supporting_question": "Open-ended question",
+  "teacher_instructions": [
+    "Tip 1",
+    "Tip 2",
+    "Tip 3"
+  ],
+  "scaffolds": [
+    {
+      "file_name": "filename.pdf",
+      "file_path": "/path/to/resource",
+      "content": "Short preview or summary",
+      "scaffold_type": "sayit | mapit | buildit",
+      "skill_name": "Identify"
+    }
+  ]
 }"""
 
         if block_type == "SayIt":
@@ -177,20 +180,20 @@ IMPORTANT: Return ONLY valid JSON:
             return base_schema
 
     def validate_prompt_output(self, output: str) -> Dict[str, Any]:
-        """Check that LLM output matches expected JSON format."""
         try:
             parsed = json.loads(output)
-            required_fields = ['title', 'description', 'steps', 'supporting_question']
+            required_fields = ['title', 'description', 'steps', 'supporting_question', 'teacher_instructions']
             for field in required_fields:
                 if field not in parsed:
                     raise ValidationError(f"Missing required field: {field}")
             if not isinstance(parsed['steps'], list) or len(parsed['steps']) < 2:
                 raise ValidationError("Steps must be a list with at least 2 items")
+            if not isinstance(parsed['teacher_instructions'], list) or len(parsed['teacher_instructions']) < 3:
+                raise ValidationError("Must include 3 teacher instructions")
             return parsed
         except json.JSONDecodeError as e:
             logger.error("Invalid JSON output", error=str(e))
             raise ValidationError(f"Invalid JSON output: {str(e)}")
 
 
-# Singleton export
 prompt_builder = PromptBuilder()
