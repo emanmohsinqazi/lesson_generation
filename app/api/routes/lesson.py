@@ -4,7 +4,8 @@ from app.models.requests import LessonRequest
 from app.models.responses import LessonResponse, LessonMetadata, LessonBlock
 from app.dependencies import get_current_user
 from app.utils.logging import get_logger
-from app.core.generation.lesson_generator import generate_lesson_plan, transform_llm_output_to_lesson_response
+from app.core.generation.lesson_generator import generate_lesson_plan
+from app.core.generation.transformer import transform_llm_output_to_lesson_response
 from app.services.storage_service import storage_service
 from app.models.lesson import LessonPlan
 from typing import List, Optional
