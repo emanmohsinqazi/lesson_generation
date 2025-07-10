@@ -110,7 +110,7 @@ class ScaffoldEmbeddingGenerator:
                             "file_name": file_name,
                             "content_type": "pdf",
                             "file_path": str(pdf_path.relative_to(self.base_dir)),
-                            "content_preview": text[:300] + "..." if len(text) > 300 else text,
+                            "content": text
                             # Check for image in related folders (using conventional naming)
                             # "related_image": str(scaffold_dir / "images" / f"{skill_name}.png") 
                             #     if (scaffold_dir / "images" / f"{skill_name}.png").exists() else None,
@@ -199,7 +199,7 @@ async def test_scaffold_query(scaffold_type: str, skill_name: str):
         
         # Generate embedding for test query
         embedding_gen = ScaffoldEmbeddingGenerator()
-        query_text = f"{scaffold_type} {skill_name} teaching resource"
+        query_text = f"{scaffold_type} {skill_name}"
         query_embedding = await embedding_gen.generate_embedding(query_text)
         
         # Search in Pinecone
@@ -212,7 +212,7 @@ async def test_scaffold_query(scaffold_type: str, skill_name: str):
                 "scaffold_type": {"$eq": scaffold_type}
             }
         )
-        
+        print(len(results.matches), "results")
         logger.info("Query test successful", results_count=len(results.matches))
         
         for i, match in enumerate(results.matches):
@@ -224,7 +224,7 @@ async def test_scaffold_query(scaffold_type: str, skill_name: str):
                 skill=match.metadata.get('skill_name'),
                 file_name=match.metadata.get('file_name'),
                 related_image=match.metadata.get('related_image'),
-                content_preview=match.metadata.get('content_preview', '')[:100] + "..."
+                content=match.metadata.get('content', '')
             )
         
         return True
@@ -253,34 +253,34 @@ async def main():
         return False
     
     # Process scaffold PDFs
-    logger.info("Processing scaffold PDFs...")
-    embedding_generator = ScaffoldEmbeddingGenerator()
-    vectors = await embedding_generator.process_scaffold_pdfs()
+    # logger.info("Processing scaffold PDFs...")
+    # embedding_generator = ScaffoldEmbeddingGenerator()
+    # vectors = await embedding_generator.process_scaffold_pdfs()
     
-    if not vectors:
-        logger.error("No vectors generated from PDFs")
-        return False
+    # if not vectors:
+    #     logger.error("No vectors generated from PDFs")
+    #     return False
     
-    logger.info(f"Generated {len(vectors)} vectors from scaffold PDFs")
+    # logger.info(f"Generated {len(vectors)} vectors from scaffold PDFs")
     
-    # Upsert vectors to Pinecone
-    upsert_success = await upsert_to_pinecone(vectors)
-    if not upsert_success:
-        logger.error("Failed to upsert vectors to Pinecone")
-        return False
+    # # Upsert vectors to Pinecone
+    # upsert_success = await upsert_to_pinecone(vectors)
+    # if not upsert_success:
+    #     logger.error("Failed to upsert vectors to Pinecone")
+    #     return False
     
-    # Wait for indexing to complete
-    logger.info("Waiting for indexing to complete...")
-    await asyncio.sleep(15)
+    # # Wait for indexing to complete
+    # logger.info("Waiting for indexing to complete...")
+    # await asyncio.sleep(15)
     
     # Test queries
     logger.info("Testing scaffold queries...")
     
     # Test a query for each scaffold type
     test_queries = [
-        ("buildit", "hypothesise"),
-        ("sayit", "explain"),
-        ("mapit", "categorise")
+        ("buildit", "categorise"),
+        # ("sayit", "explain"),
+        # ("mapit", "categorise")
     ]
     
     for scaffold_type, skill_name in test_queries:
