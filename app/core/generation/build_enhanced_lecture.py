@@ -139,13 +139,8 @@
 #     final_result = generate_final_enhanced_lesson()
 #     print(json.dumps(final_result, indent=2))
 # build_enhanced_lecture.py
-import os
 import json
 from openai import OpenAI
-from dotenv import load_dotenv
-
-from app.core.generation.First_call import generate_initial_lesson
-from app.core.generation.enrich_steps import enrich_steps
 import logging
 from app.config import settings
 client = OpenAI(api_key=settings.openai_api_key)
@@ -223,7 +218,7 @@ INPUT DATA:
 """
 
     response = client.chat.completions.create(
-        model="gpt-4.1",
+        model="gpt-4.1-mini",
         messages=[
             {"role": "system", "content": "You are a helpful curriculum lesson enhancer."},
             {"role": "user", "content": prompt}

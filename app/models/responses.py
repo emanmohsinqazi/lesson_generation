@@ -162,15 +162,6 @@ class LessonBlock(BaseModel):
 
     media: Optional[List[str]] = []
 
-    # These are not present in your transform output, so they’re safe to remove or keep empty.
-    sentence_starters: Optional[List[str]] = []
-    materials: Optional[List[str]] = []
-    target_words: Optional[List[str]] = []
-    criteria: Optional[List[str]] = []
-    resources: Optional[List[ResourceLink]] = []
-    interaction_type: Optional[str] = None
-    follow_up_questions: Optional[List[str]] = []
-    success_indicators: Optional[List[str]] = []
 
 
 class LessonMetadata(BaseModel):

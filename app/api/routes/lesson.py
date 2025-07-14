@@ -48,6 +48,7 @@ async def generate_lesson_plan_route(
     - Metadata included in response
     """
     try:
+        st=time.time()
         logger.info(
             "Lesson generation request received",
             user_id=current_user,
@@ -82,6 +83,7 @@ async def generate_lesson_plan_route(
         await _save_adaptive_lesson_plan(
                     lesson_id, request, response["blocks"], response["metadata"], request.user_id
                 )
+        print(time.time()-st)
         return response
 
     except Exception as e:
