@@ -68,7 +68,7 @@ async def generate_lesson_plan_route(
             step_count=request.step_count,
             available_time_minutes=request.available_time_minutes,
             curriculum=request.curriculum,
-            preferred_blocks_input=",".join(request.preferred_blocks),
+            preferred_blocks=",".join(request.preferred_blocks),
         )
 
         if not result:

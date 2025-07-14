@@ -1,1043 +1,1074 @@
 {
-    "Blue": {
-      "category": "Organizing Ideas",
-      "description": "Structuring information, making connections",
-      "usage": "During exploration, when students need to sort/compare information",
-      "cognitive_purpose": "Help students organize their thinking and make connections between ideas",
-      "skills": [
-        {
-          "skill": "Categorise",
-          "example_question": "How can we group these things?",
-          "block_type": "MapIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/blue_categorise.svg",
-          "description": "Sort items into groups based on shared characteristics",
-          "framework_guidance": {
-            "key_principle": "Provide clear criteria for grouping and allow students to explain their reasoning"
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Sort simple items by clear criteria.",
-              "example": "Categorise animals into pets and wild animals.",
-              "question_stem": "How can we sort these by...?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Categorise by more than one characteristic.",
-              "example": "Categorise food into groups: healthy/unhealthy and by meal type.",
-              "question_stem": "How else could we group these?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Create unique categories and justify.",
-              "example": "Categorise inventions by how they changed people's lives.",
-              "question_stem": "What categories can you create and why?",
-              "scaffold_level": "Low"
-            }
-          }
+  "Blue": {
+    "category": "Organizing Ideas",
+    "description": "Structuring information and making connections between facts, ideas, or concepts to help students make sense of what they are learning.",
+    "usage": "Use during exploration when students need to sort, compare, and relate information to deepen understanding.",
+    "cognitive_purpose": "Help students organize their thinking and make meaningful connections to build a clearer picture of complex topics.",
+    "skills": [
+      {
+        "skill": "Categorise",
+        "example_question": "How can we group these things?",
+        "block_type": "MapIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/blue_categorise.svg",
+        "description": "Students sort items into groups based on clear, shared characteristics. This supports logical thinking and helps them spot similarities and differences. By categorising, students learn to handle information in manageable parts and justify their choices clearly.",
+        "step_definition": "In this step, students will look at a set of items or ideas and decide how they can be grouped based on visible features or functions. The teacher should present a mix of examples and ask students to explain their groups. This helps them think critically and share their reasoning aloud.",
+        "framework_guidance": {
+          "key_principle": "Provide clear criteria for grouping and allow students to explain their reasoning."
         },
-        {
-          "skill": "Compare",
-          "example_question": "How are these things similar or different?",
-          "block_type": "MapIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/blue_compare.svg",
-          "description": "Identify similarities and differences.",
-          "framework_guidance": {
-            "key_principle": "Support students to identify relevant features to compare."
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Sort simple items by clear criteria.",
+            "example": "Categorise animals into pets and wild animals.",
+            "question_stem": "How can we sort these by...?",
+            "scaffold_level": "High"
           },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Simple comparison between two things.",
-              "example": "Compare cats and dogs.",
-              "question_stem": "How are these similar or different?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Compare multiple things with more detail.",
-              "example": "Compare habitats of two animals.",
-              "question_stem": "What similarities/differences do you notice?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Compare complex ideas and evaluate.",
-              "example": "Compare renewable and non-renewable energy sources.",
-              "question_stem": "How does comparing help you decide?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Connect",
-          "example_question": "How are these ideas linked?",
-          "block_type": "MapIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/blue_connect.svg",
-          "description": "Link ideas together to see relationships.",
-          "framework_guidance": {
-            "key_principle": "Encourage students to explain their connections clearly."
+          "thinking_harder": {
+            "description": "Categorise by more than one characteristic.",
+            "example": "Categorise food into groups: healthy/unhealthy and by meal type.",
+            "question_stem": "How else could we group these?",
+            "scaffold_level": "Medium"
           },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Connect simple related ideas.",
-              "example": "Connect animals to their habitats.",
-              "question_stem": "What links can you find?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Connect ideas across contexts.",
-              "example": "Connect food chains and food webs.",
-              "question_stem": "How does this connect to...?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Make connections that show deeper understanding.",
-              "example": "Connect historical events to current issues.",
-              "question_stem": "What big ideas are connected here?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Rank",
-          "example_question": "How can we put these in order?",
-          "block_type": "MapIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/blue_rank.svg",
-          "description": "Order items by importance, size, etc.",
-          "framework_guidance": {
-            "key_principle": "Students justify the order they choose."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Rank by clear criteria.",
-              "example": "Rank animals by size.",
-              "question_stem": "How would you rank these?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Rank with reasoning.",
-              "example": "Rank sources of energy by sustainability.",
-              "question_stem": "Why did you choose this order?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Create own ranking criteria.",
-              "example": "Rank historical figures by impact.",
-              "question_stem": "What criteria did you use to rank?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Sequence",
-          "example_question": "What order should these go in?",
-          "block_type": "MapIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/blue_sequence.svg",
-          "description": "Put steps or events in logical order.",
-          "framework_guidance": {
-            "key_principle": "Help students understand sequences and consequences."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Put simple steps in order.",
-              "example": "Sequence steps to make a sandwich.",
-              "question_stem": "What comes first?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Sequence more complex processes.",
-              "example": "Sequence life cycle stages.",
-              "question_stem": "What comes next?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Sequence events with cause and effect.",
-              "example": "Sequence historical events and explain impact.",
-              "question_stem": "How does the sequence affect the outcome?",
-              "scaffold_level": "Low"
-            }
+          "stretching_thinking": {
+            "description": "Create unique categories and justify.",
+            "example": "Categorise inventions by how they changed people's lives.",
+            "question_stem": "What categories can you create and why?",
+            "scaffold_level": "Low"
           }
         }
-      ]
-    },
-  
-  
-  
-  
-    "Green": {
-      "category": "Getting Started",
-      "description": "Initial engagement, prior knowledge activation",
-      "usage": "Lesson opening, knowledge retrieval, foundation setting",
-      "cognitive_purpose": "Activate prior knowledge and establish learning foundations",
-      "skills": [
-        {
-          "skill": "Retrieve",
-          "example_question": "What do we need to know before we start?",
-          "block_type": "MapIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/green_retrieve.svg",
-          "description": "Get information from memory.",
-          "framework_guidance": {
-            "key_principle": "Connect new learning with what students already know."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Retrieve simple facts.",
-              "example": "Retrieve three animals that live in the jungle.",
-              "question_stem": "What can you remember about...?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Retrieve with connections.",
-              "example": "Retrieve examples of different habitats and match animals.",
-              "question_stem": "What do you remember about... and how does it link to...?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Retrieve and explain significance.",
-              "example": "Retrieve information about rainforests and explain their importance.",
-              "question_stem": "What details can you recall and explain?",
-              "scaffold_level": "Low"
-            }
-          }
+      },
+      {
+        "skill": "Compare",
+        "example_question": "How are these things similar or different?",
+        "block_type": "MapIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/blue_compare.svg",
+        "description": "Students explore the similarities and differences between two or more items, ideas, or concepts. Comparing helps them notice details, understand relationships, and build reasoning skills. Teachers should encourage students to use evidence to support what they see as similar or different.",
+        "step_definition": "In this step, students will examine two or more items and note what they have in common and what sets them apart. The teacher can provide a table or Venn diagram to help structure their thinking. Students will share comparisons and explain how these details add to their understanding.",
+        "framework_guidance": {
+          "key_principle": "Support students to identify relevant features to compare."
         },
-        {
-          "skill": "Identify",
-          "example_question": "What key points can you identify?",
-          "block_type": "MapIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/green_identify.svg",
-          "description": "Spot and name important information.",
-          "framework_guidance": {
-            "key_principle": "Help students notice relevant details."
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Simple comparison between two things.",
+            "example": "Compare cats and dogs.",
+            "question_stem": "How are these similar or different?",
+            "scaffold_level": "High"
           },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Identify simple details.",
-              "example": "Identify animals in a picture.",
-              "question_stem": "What do you see?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Identify and describe.",
-              "example": "Identify parts of a plant and describe them.",
-              "question_stem": "What can you identify and describe?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Identify hidden or subtle details.",
-              "example": "Identify key ideas in a text passage.",
-              "question_stem": "What important ideas can you find?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Extract",
-          "example_question": "What useful information can we extract?",
-          "block_type": "SayIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/green_extract.svg",
-          "description": "Pull out relevant information from a larger source and explain it.",
-          "framework_guidance": {
-            "key_principle": "Guide students to focus on what matters and say it clearly."
+          "thinking_harder": {
+            "description": "Compare multiple things with more detail.",
+            "example": "Compare habitats of two animals.",
+            "question_stem": "What similarities/differences do you notice?",
+            "scaffold_level": "Medium"
           },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Extract basic details and say them.",
-              "example": "Extract key words from a sentence and share aloud.",
-              "question_stem": "What words stand out?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Extract connected points and explain.",
-              "example": "Extract facts from a short paragraph and say what they mean.",
-              "question_stem": "What facts can you pick out?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Extract and justify relevance verbally.",
-              "example": "Extract important info from an article and explain why it’s useful.",
-              "question_stem": "Why did you choose these details?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Eliminate",
-          "example_question": "What information can we remove?",
-          "block_type": "BuildIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/green_eliminate.svg",
-          "description": "Remove unnecessary or unhelpful information to refine content.",
-          "framework_guidance": {
-            "key_principle": "Teach students to filter out distractions by building cleaner outputs."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Eliminate obvious unrelated info.",
-              "example": "Eliminate items that don’t belong in a group and rebuild the list.",
-              "question_stem": "What doesn’t fit?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Eliminate with reasoning.",
-              "example": "Eliminate sentences that are off-topic and rewrite the paragraph.",
-              "question_stem": "Why does this not belong?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Eliminate and refine focus.",
-              "example": "Eliminate weak arguments in an essay draft and build a stronger version.",
-              "question_stem": "What can be removed to improve this?",
-              "scaffold_level": "Low"
-            }
+          "stretching_thinking": {
+            "description": "Compare complex ideas and evaluate.",
+            "example": "Compare renewable and non-renewable energy sources.",
+            "question_stem": "How does comparing help you decide?",
+            "scaffold_level": "Low"
           }
         }
-      ]
-    },
-  
-  
-  
-    "Orange": {
-      "category": "Language Building",
-      "description": "Expanding language skills and vocabulary use",
-      "usage": "When students learn and apply language structures",
-      "cognitive_purpose": "Develop students’ use of precise language for clear expression",
-      "skills": [
-        {
-          "skill": "Adjectives",
-          "example_question": "What words can we use to describe this?",
-          "block_type": "BuildIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/orange_adjectives.svg",
-          "description": "Use adjectives to add detail to nouns.",
-          "framework_guidance": {
-            "key_principle": "Encourage students to choose adjectives that add clarity and vividness."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Use simple descriptive words.",
-              "example": "Add adjectives to describe an animal.",
-              "question_stem": "What words describe this?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Use adjectives for detail and mood.",
-              "example": "Describe a setting using vivid adjectives.",
-              "question_stem": "What other words make this clearer?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Use precise adjectives for impact.",
-              "example": "Revise a paragraph to improve adjectives.",
-              "question_stem": "Which adjectives create the best picture?",
-              "scaffold_level": "Low"
-            }
-          }
+      },
+      {
+        "skill": "Connect",
+        "example_question": "How are these ideas linked?",
+        "block_type": "MapIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/blue_connect.svg",
+        "description": "Students link different ideas together to see how they relate to each other. This helps them understand cause and effect, sequences, and deeper meanings. By making connections, they can explain how parts form a bigger idea.",
+        "step_definition": "In this step, students will identify links between ideas or facts and explain how they fit together. The teacher can use concept maps or diagrams to show connections visually. Students should describe their links and share examples that prove these ideas relate.",
+        "framework_guidance": {
+          "key_principle": "Encourage students to explain their connections clearly."
         },
-        {
-          "skill": "Adverbs",
-          "example_question": "How did it happen?",
-          "block_type": "BuildIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/orange_adverbs.svg",
-          "description": "Use adverbs to describe actions more precisely.",
-          "framework_guidance": {
-            "key_principle": "Guide students to use adverbs to modify verbs and adjectives effectively."
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Connect simple related ideas.",
+            "example": "Connect animals to their habitats.",
+            "question_stem": "What links can you find?",
+            "scaffold_level": "High"
           },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Add basic adverbs to actions.",
-              "example": "Add adverbs to simple sentences.",
-              "question_stem": "How can we say how it happened?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Use adverbs to show degree or manner.",
-              "example": "Describe how someone spoke or moved.",
-              "question_stem": "What adverb makes this clearer?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Use varied adverbs for style.",
-              "example": "Rewrite a short text using stronger adverbs.",
-              "question_stem": "How do your adverbs change the meaning?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Conjunctions",
-          "example_question": "How can we join these ideas?",
-          "block_type": "BuildIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/orange_conjunctions.svg",
-          "description": "Use conjunctions to link clauses and ideas.",
-          "framework_guidance": {
-            "key_principle": "Teach students to choose conjunctions that clarify meaning."
+          "thinking_harder": {
+            "description": "Connect ideas across contexts.",
+            "example": "Connect food chains and food webs.",
+            "question_stem": "How does this connect to...?",
+            "scaffold_level": "Medium"
           },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Use basic conjunctions like 'and' or 'but'.",
-              "example": "Join two simple sentences.",
-              "question_stem": "What word joins these ideas?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Use conjunctions for cause and effect.",
-              "example": "Write sentences using 'because', 'so', 'although'.",
-              "question_stem": "How can you link these thoughts?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Use a range of conjunctions in complex sentences.",
-              "example": "Combine ideas in a paragraph with varied conjunctions.",
-              "question_stem": "What conjunction makes your point clearer?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Prepositions",
-          "example_question": "Where is it? When did it happen?",
-          "block_type": "BuildIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/orange_prepositions.svg",
-          "description": "Use prepositions to show place, time, or direction.",
-          "framework_guidance": {
-            "key_principle": "Help students use prepositions correctly in context."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Use simple place/time prepositions.",
-              "example": "Place objects using prepositions.",
-              "question_stem": "Where is it?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Use prepositions in phrases.",
-              "example": "Describe where animals live.",
-              "question_stem": "What preposition fits best?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Use prepositions in detailed sentences.",
-              "example": "Write sentences with varied prepositions.",
-              "question_stem": "How do your prepositions add clarity?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Target Vocabulary",
-          "example_question": "What key words do we need to know?",
-          "block_type": "SayIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/orange_target_vocab.svg",
-          "description": "Use subject-specific vocabulary accurately.",
-          "framework_guidance": {
-            "key_principle": "Encourage repeated use of key words in speaking and writing."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Use basic subject words.",
-              "example": "Name key words in a topic.",
-              "question_stem": "What is this word?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Use key words in sentences.",
-              "example": "Explain meaning with examples.",
-              "question_stem": "How can you use this word?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Apply key words in context.",
-              "example": "Discuss a topic using accurate terms.",
-              "question_stem": "Where does this word fit best?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Verbs",
-          "example_question": "What action is happening?",
-          "block_type": "SayIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/orange_verbs.svg",
-          "description": "Use action words to express what is happening.",
-          "framework_guidance": {
-            "key_principle": "Model clear and accurate verb use."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Use simple verbs.",
-              "example": "Identify verbs in a sentence.",
-              "question_stem": "What is the action?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Use verbs in varied tenses.",
-              "example": "Change sentences to past and future tense.",
-              "question_stem": "How does the verb change?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Use precise verbs for impact.",
-              "example": "Replace weak verbs with stronger ones.",
-              "question_stem": "Which verb makes this clearer?",
-              "scaffold_level": "Low"
-            }
+          "stretching_thinking": {
+            "description": "Make connections that show deeper understanding.",
+            "example": "Connect historical events to current issues.",
+            "question_stem": "What big ideas are connected here?",
+            "scaffold_level": "Low"
           }
         }
-      ]
-    },
-  
-    "Red": {
-      "category": "Extending Ideas",
-      "description": "Creative thinking, higher-order reasoning, deep exploration",
-      "usage": "When students deepen, extend or transform ideas",
-      "cognitive_purpose": "Stretch students to think critically, creatively and evaluatively",
-      "skills": [
-        {
-          "skill": "Combine",
-          "example_question": "How can we put these ideas together?",
-          "block_type": "BuildIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/red_combine.svg",
-          "description": "Bring different ideas or elements together to form something new.",
-          "framework_guidance": {
-            "key_principle": "Encourage students to merge ideas creatively."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Combine simple ideas.",
-              "example": "Combine two sentences into one.",
-              "question_stem": "What can we join together?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Combine ideas for a new outcome.",
-              "example": "Combine facts to write a short paragraph.",
-              "question_stem": "How do these fit together?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Combine different sources or viewpoints.",
-              "example": "Combine multiple ideas to create a new product.",
-              "question_stem": "How does combining ideas make something new?",
-              "scaffold_level": "Low"
-            }
-          }
+      },
+      {
+        "skill": "Rank",
+        "example_question": "How can we put these in order?",
+        "block_type": "MapIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/blue_rank.svg",
+        "description": "Students order items by importance, size, value, or another clear reason. Ranking teaches them to judge, justify, and explain choices logically. This builds critical thinking as they decide what matters most and why.",
+        "step_definition": "In this step, students will look at a list of items and decide what order they should go in based on clear criteria. The teacher should ask students to explain why they put things in a certain order. This helps students practise reasoning and justify their decisions to others.",
+        "framework_guidance": {
+          "key_principle": "Students justify the order they choose."
         },
-        {
-          "skill": "Complete",
-          "example_question": "What is missing?",
-          "block_type": "BuildIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/red_complete.svg",
-          "description": "Add missing parts to make something whole.",
-          "framework_guidance": {
-            "key_principle": "Help students spot gaps and fill them thoughtfully."
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Rank by clear criteria.",
+            "example": "Rank animals by size.",
+            "question_stem": "How would you rank these?",
+            "scaffold_level": "High"
           },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Complete simple tasks.",
-              "example": "Complete a sentence.",
-              "question_stem": "What should we add?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Complete more detailed ideas.",
-              "example": "Finish a story with a logical ending.",
-              "question_stem": "How will you finish this?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Complete complex or abstract tasks.",
-              "example": "Complete an argument with supporting evidence.",
-              "question_stem": "What more do you need to make this whole?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Designate",
-          "example_question": "Who or what is responsible?",
-          "block_type": "MapIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/red_designate.svg",
-          "description": "Assign roles, labels, or purposes.",
-          "framework_guidance": {
-            "key_principle": "Support clear assignment of roles or ideas."
+          "thinking_harder": {
+            "description": "Rank with reasoning.",
+            "example": "Rank sources of energy by sustainability.",
+            "question_stem": "Why did you choose this order?",
+            "scaffold_level": "Medium"
           },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Designate simple labels.",
-              "example": "Label parts of a diagram.",
-              "question_stem": "What name or role fits?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Designate roles in a group task.",
-              "example": "Assign tasks to group members.",
-              "question_stem": "Who will do what?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Designate responsibilities for complex tasks.",
-              "example": "Designate leadership roles for a project.",
-              "question_stem": "How do you decide who does what?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Elaborate",
-          "example_question": "Can you add more detail?",
-          "block_type": "SayIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/red_elaborate.svg",
-          "description": "Expand ideas by adding details and explanations.",
-          "framework_guidance": {
-            "key_principle": "Encourage depth and detail in thinking."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Add simple details.",
-              "example": "Add a detail to a sentence.",
-              "question_stem": "What more can you say?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Explain ideas more fully.",
-              "example": "Add examples to support a point.",
-              "question_stem": "How can you expand this?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Elaborate with evidence and reasoning.",
-              "example": "Elaborate on a viewpoint with examples and reasons.",
-              "question_stem": "What details strengthen your idea?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Generalise",
-          "example_question": "What general idea can you form?",
-          "block_type": "SayIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/red_generalise.svg",
-          "description": "Form broad ideas from specific examples.",
-          "framework_guidance": {
-            "key_principle": "Guide students to see wider patterns."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Form simple general ideas.",
-              "example": "Generalise about animals with fur.",
-              "question_stem": "What do these have in common?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Form general rules or statements.",
-              "example": "Generalise from multiple examples.",
-              "question_stem": "What bigger idea can you make?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Form generalisations and test them.",
-              "example": "Form a rule and check if it holds.",
-              "question_stem": "Does this apply broadly?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Generate Questions",
-          "example_question": "What questions can we ask?",
-          "block_type": "SayIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/red_generate_questions.svg",
-          "description": "Come up with questions to explore topics.",
-          "framework_guidance": {
-            "key_principle": "Teach students to ask good, deep questions."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Ask basic questions.",
-              "example": "Ask who, what, when questions.",
-              "question_stem": "What do you want to know?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Ask questions that require explanation.",
-              "example": "Ask why and how questions.",
-              "question_stem": "What deeper questions can you ask?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Ask big, open-ended questions.",
-              "example": "Ask questions that challenge ideas.",
-              "question_stem": "What questions spark more thinking?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Hypothesis",
-          "example_question": "What do you predict will happen?",
-          "block_type": "BuildIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/red_hypothesis.svg",
-          "description": "Make an educated guess to test.",
-          "framework_guidance": {
-            "key_principle": "Guide students to form testable ideas."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Make simple predictions.",
-              "example": "Predict what happens next.",
-              "question_stem": "What do you think will happen?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Form a testable hypothesis.",
-              "example": "Predict what will happen in an experiment.",
-              "question_stem": "Why do you think that?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Form complex hypotheses with reasoning.",
-              "example": "Form a hypothesis and explain evidence.",
-              "question_stem": "What evidence supports your prediction?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Imagine",
-          "example_question": "What can you create in your mind?",
-          "block_type": "BuildIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/red_imagine.svg",
-          "description": "Picture ideas and possibilities.",
-          "framework_guidance": {
-            "key_principle": "Encourage creative exploration."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Imagine simple scenarios.",
-              "example": "Imagine a different ending.",
-              "question_stem": "What could it look like?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Imagine alternative outcomes.",
-              "example": "Imagine how history could change.",
-              "question_stem": "What if...?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Imagine and design creative solutions.",
-              "example": "Invent something new.",
-              "question_stem": "What could you invent?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Infer",
-          "example_question": "What can you figure out?",
-          "block_type": "MapIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/red_infer.svg",
-          "description": "Use clues to draw conclusions.",
-          "framework_guidance": {
-            "key_principle": "Teach students to read between the lines."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Make simple inferences.",
-              "example": "Infer feelings from pictures.",
-              "question_stem": "What do you think is happening?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Infer meaning from text.",
-              "example": "Infer what a character feels.",
-              "question_stem": "Why do you think that?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Infer big ideas and hidden meaning.",
-              "example": "Infer author’s message.",
-              "question_stem": "What clues help you infer this?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Integrate",
-          "example_question": "How do these ideas fit together?",
-          "block_type": "MapIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/red_integrate.svg",
-          "description": "Combine information from different sources.",
-          "framework_guidance": {
-            "key_principle": "Help students synthesise ideas clearly."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Combine two pieces of info.",
-              "example": "Integrate facts from two texts.",
-              "question_stem": "How do these fit?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Integrate multiple sources.",
-              "example": "Combine graphs and text to explain an idea.",
-              "question_stem": "How do these work together?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Integrate ideas into new insights.",
-              "example": "Integrate ideas for a research project.",
-              "question_stem": "What new understanding comes from this?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Judge",
-          "example_question": "What do you think about it?",
-          "block_type": "SayIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/red_judge.svg",
-          "description": "Form opinions and justify them.",
-          "framework_guidance": {
-            "key_principle": "Support fair and reasoned judgement."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Give simple opinions.",
-              "example": "Say if you like something.",
-              "question_stem": "Do you agree?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Judge with reasons.",
-              "example": "Explain why you prefer something.",
-              "question_stem": "Why do you think that?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Judge and evaluate critically.",
-              "example": "Judge an argument’s strength.",
-              "question_stem": "What makes you think that?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "New Perspective",
-          "example_question": "How could you see this differently?",
-          "block_type": "SayIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/red_new_perspective.svg",
-          "description": "Look at ideas from a fresh angle.",
-          "framework_guidance": {
-            "key_principle": "Challenge students to see other viewpoints."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Think of a simple alternative view.",
-              "example": "See a story from another character’s view.",
-              "question_stem": "What if you were them?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Explore other viewpoints in depth.",
-              "example": "Explain an argument from the other side.",
-              "question_stem": "How would someone else see this?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Create entirely new perspectives.",
-              "example": "Propose a totally different solution.",
-              "question_stem": "What new angle can you add?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Summarize",
-          "example_question": "What’s the main idea?",
-          "block_type": "SayIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/red_summarize.svg",
-          "description": "State the main points clearly.",
-          "framework_guidance": {
-            "key_principle": "Teach students to identify what matters most."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Summarize short information.",
-              "example": "Summarize a short story.",
-              "question_stem": "What’s it about?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Summarize longer or complex information.",
-              "example": "Summarize a chapter.",
-              "question_stem": "What are the main points?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Summarize and evaluate key points.",
-              "example": "Summarize and critique an article.",
-              "question_stem": "What’s the big idea here?",
-              "scaffold_level": "Low"
-            }
+          "stretching_thinking": {
+            "description": "Create own ranking criteria.",
+            "example": "Rank historical figures by impact.",
+            "question_stem": "What criteria did you use to rank?",
+            "scaffold_level": "Low"
           }
         }
-      ]
-    },
-  
-  
-    "Yellow": {
-      "category": "Clarifying and Checking",
-      "description": "Deepening understanding by clarifying and confirming ideas",
-      "usage": "When students need to expand, support, check or prove their thinking",
-      "cognitive_purpose": "Help students clarify, illustrate, justify and check their ideas",
-      "skills": [
-        {
-          "skill": "Amplify",
-          "example_question": "How can you add more to this idea?",
-          "block_type": "SayIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/yellow_amplify.svg",
-          "description": "Add detail or emphasis to strengthen an idea.",
-          "framework_guidance": {
-            "key_principle": "Encourage students to expand ideas with more information or stronger language."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Add simple extra details.",
-              "example": "Add another sentence to explain.",
-              "question_stem": "What more can you add?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Add depth with reasons or examples.",
-              "example": "Amplify an argument with more evidence.",
-              "question_stem": "How can you expand this?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Amplify to persuade or emphasise key points.",
-              "example": "Rewrite to strengthen key points.",
-              "question_stem": "How does amplifying help your idea?",
-              "scaffold_level": "Low"
-            }
-          }
+      },
+      {
+        "skill": "Sequence",
+        "example_question": "What order should these go in?",
+        "block_type": "MapIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/blue_sequence.svg",
+        "description": "Students put steps or events in a logical order to show understanding of processes or stories. Sequencing helps them see cause and effect and improves their ability to plan and explain ideas clearly. Teachers can model this by breaking down tasks into clear steps first.",
+        "step_definition": "In this step, students will arrange events or actions in the correct order to show how they unfold over time. The teacher should guide students to think about what happens first, next, and last. Students should share their sequences and explain why the order makes sense.",
+        "framework_guidance": {
+          "key_principle": "Help students understand sequences and consequences."
         },
-        {
-          "skill": "Exemplify",
-          "example_question": "Can you give an example?",
-          "block_type": "BuildIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/yellow_exemplify.svg",
-          "description": "Provide clear examples to illustrate a point.",
-          "framework_guidance": {
-            "key_principle": "Support students to use relevant, clear examples to explain ideas."
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Put simple steps in order.",
+            "example": "Sequence steps to make a sandwich.",
+            "question_stem": "What comes first?",
+            "scaffold_level": "High"
           },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Give a simple example.",
-              "example": "Name an example of a mammal.",
-              "question_stem": "What’s an example?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Use more detailed examples.",
-              "example": "Give an example and explain why it fits.",
-              "question_stem": "What’s a strong example?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Use multiple examples to support an idea.",
-              "example": "Use examples to prove a general point.",
-              "question_stem": "How do your examples support your idea?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Explain",
-          "example_question": "How can you make this clearer?",
-          "block_type": "SayIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/yellow_explain.svg",
-          "description": "Make an idea clear and understandable.",
-          "framework_guidance": {
-            "key_principle": "Teach students to use clear language and structure when explaining."
+          "thinking_harder": {
+            "description": "Sequence more complex processes.",
+            "example": "Sequence life cycle stages.",
+            "question_stem": "What comes next?",
+            "scaffold_level": "Medium"
           },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Explain simple ideas.",
-              "example": "Explain how something works.",
-              "question_stem": "What does this mean?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Explain with more detail or steps.",
-              "example": "Explain a process step by step.",
-              "question_stem": "How can you make this clearer?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Explain complex ideas with clarity.",
-              "example": "Explain a concept with examples and reasons.",
-              "question_stem": "How can you explain this fully?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Validate",
-          "example_question": "How do you know this is right?",
-          "block_type": "MapIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/yellow_validate.svg",
-          "description": "Confirm that an idea or information is correct.",
-          "framework_guidance": {
-            "key_principle": "Guide students to check accuracy using evidence or reasoning."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Check simple facts.",
-              "example": "Check if an answer is correct.",
-              "question_stem": "Is this right?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Validate using evidence.",
-              "example": "Prove a statement with examples.",
-              "question_stem": "What shows this is true?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Validate complex ideas or arguments.",
-              "example": "Check if a conclusion is supported by evidence.",
-              "question_stem": "How do you know this is valid?",
-              "scaffold_level": "Low"
-            }
-          }
-        },
-        {
-          "skill": "Verify",
-          "example_question": "How can you prove it?",
-          "block_type": "MapIt",
-          "icon_url": "https://cdn.structural-learning.com/icons/yellow_verify.svg",
-          "description": "Double-check facts or ideas for truth and accuracy.",
-          "framework_guidance": {
-            "key_principle": "Support students to test and confirm information."
-          },
-          "cognitive_complexity_levels": {
-            "getting_started": {
-              "description": "Check a basic fact.",
-              "example": "Look up if something is true.",
-              "question_stem": "Is this correct?",
-              "scaffold_level": "High"
-            },
-            "thinking_harder": {
-              "description": "Verify ideas using different sources.",
-              "example": "Cross-check facts from two sources.",
-              "question_stem": "How can you check this?",
-              "scaffold_level": "Medium"
-            },
-            "stretching_thinking": {
-              "description": "Verify ideas using tests or experiments.",
-              "example": "Test a claim through investigation.",
-              "question_stem": "How can you prove this works?",
-              "scaffold_level": "Low"
-            }
+          "stretching_thinking": {
+            "description": "Sequence events with cause and effect.",
+            "example": "Sequence historical events and explain impact.",
+            "question_stem": "How does the sequence affect the outcome?",
+            "scaffold_level": "Low"
           }
         }
-      ]
-    }
+      }
+    ]
+  },
+
+
+  "Green": {
+    "category": "Getting Started",
+    "description": "Focuses on activating students’ prior knowledge and preparing them to engage with new ideas. These skills help students recall what they already know, spot key facts, and filter out irrelevant details. This builds a solid base to build deeper understanding later in the lesson.",
+    "usage": "Lesson opening, knowledge retrieval, foundation setting",
+    "cognitive_purpose": "Activate prior knowledge and establish learning foundations",
+    "skills": [
+      {
+        "skill": "Retrieve",
+        "example_question": "What do we need to know before we start?",
+        "block_type": "BuildIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/green_retrieve.svg",
+        "description": "Students bring information from memory to mind. Retrieving helps strengthen connections and primes the brain for new learning. Teachers can link what students remember with what they will learn next.",
+        "step_definition": "Students think back to what they already know and share facts aloud or jot them down. This helps set the stage for the lesson topic and warms up their thinking.",
+        "framework_guidance": {
+          "key_principle": "Connect new learning with what students already know."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Retrieve simple facts students have seen before.",
+            "example": "List three animals that live in the jungle and say why they belong there.",
+            "question_stem": "What can you remember about...?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Retrieve facts and link ideas.",
+            "example": "Name habitats and match each one with an animal, explaining how they fit.",
+            "question_stem": "What do you remember and how does it link to...?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Retrieve details and explain their meaning.",
+            "example": "Recall rainforest features and explain why they help plants and animals survive.",
+            "question_stem": "What details can you recall and explain?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Identify",
+        "example_question": "What key points can you identify?",
+        "block_type": "SayIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/green_identify.svg",
+        "description": "Students look closely and pick out the most important details. Identifying key points helps them focus and notice what matters. It builds skills for observation, reading, and problem-solving.",
+        "step_definition": "Students scan text or images to spot key ideas or objects. They may circle or highlight these and share with a partner.",
+        "framework_guidance": {
+          "key_principle": "Help students notice relevant details."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Spot and name clear details.",
+            "example": "Point out animals in a picture and name them aloud.",
+            "question_stem": "What do you see?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Identify and describe key features.",
+            "example": "Find parts of a plant and describe their roles in keeping it alive.",
+            "question_stem": "What can you identify and describe?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Identify deeper ideas in context.",
+            "example": "Read a short text and identify the main idea plus hidden details that support it.",
+            "question_stem": "What important ideas can you find?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Extract",
+        "example_question": "What useful information can we extract?",
+        "block_type": "BuildIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/green_extract.svg",
+        "description": "Students pick out relevant pieces of information from a text or visual source. They learn to ignore extra details and pull out what’s useful. This supports clear thinking and sharpens comprehension skills.",
+        "step_definition": "Students read or look at information and choose what’s useful. They explain why these parts matter for the lesson.",
+        "framework_guidance": {
+          "key_principle": "Guide students to focus on what matters and say it clearly."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Pick out basic facts and share them.",
+            "example": "Read a short passage and underline three key words about the topic.",
+            "question_stem": "What words stand out?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Extract connected ideas and explain them.",
+            "example": "Read a paragraph, pick out facts about an animal, and say what they tell you.",
+            "question_stem": "What facts can you pick out?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Extract details and explain why they matter.",
+            "example": "From a short news article, highlight the key info and say why it is important for readers.",
+            "question_stem": "Why did you choose these details?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Eliminate",
+        "example_question": "What information can we remove?",
+        "block_type": "BuildIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/green_eliminate.svg",
+        "description": "Students practice spotting and removing unhelpful or off-topic details. This clears away distractions and strengthens the quality of ideas and writing. It also teaches students to refine their thinking and be precise.",
+        "step_definition": "Students review information and cross out parts that don’t belong. They briefly explain why removing it improves their work.",
+        "framework_guidance": {
+          "key_principle": "Teach students to filter out distractions by building cleaner outputs."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Remove obvious unrelated info.",
+            "example": "From a group of animals, cross out the one that does not live in the jungle and say why.",
+            "question_stem": "What doesn’t fit?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Eliminate and justify choice.",
+            "example": "Look at a paragraph and cross out sentences that do not match the main idea, explaining your choice.",
+            "question_stem": "Why does this not belong?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Eliminate to refine arguments or ideas.",
+            "example": "Read a draft of a short speech and remove weak points to make it stronger, explaining your edits.",
+            "question_stem": "What can be removed to improve this?",
+            "scaffold_level": "Low"
+          }
+        }
+      }
+    ]
+  },
+
+
+  "Orange": {
+    "category": "Language Building",
+    "description": "Focuses on developing students’ ability to use language structures precisely. Skills help expand vocabulary, link ideas with grammar, and choose words that clarify meaning. Students learn to communicate thoughts clearly and with impact.",
+    "usage": "When students learn and apply language structures",
+    "cognitive_purpose": "Develop students’ use of precise language for clear expression",
+    "skills": [
+      {
+        "skill": "Adjectives",
+        "example_question": "What words can we use to describe this?",
+        "block_type": "BuildIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/orange_adjectives.svg",
+        "description": "Students add describing words to make writing vivid and detailed. Choosing strong adjectives paints a clearer picture for the reader. This skill builds confidence in expressive writing.",
+        "step_definition": "Students pick adjectives and use them in sentences to describe nouns.",
+        "framework_guidance": {
+          "key_principle": "Encourage students to choose adjectives that add clarity and vividness."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Use simple words to describe basic features.",
+            "example": "Add simple adjectives to name an animal’s color or size, like 'small brown dog'.",
+            "question_stem": "What words describe this?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Use adjectives to create mood or tone.",
+            "example": "Describe a rainy day using adjectives that set a gloomy or cheerful mood.",
+            "question_stem": "What other words make this clearer?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Select precise adjectives for strong impact.",
+            "example": "Rewrite a short paragraph by swapping weak words with sharper adjectives to create vivid imagery.",
+            "question_stem": "Which adjectives create the best picture?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Adverbs",
+        "example_question": "How did it happen?",
+        "block_type": "BuildIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/orange_adverbs.svg",
+        "description": "Students use adverbs to tell how, when, or where actions happen. This adds detail and helps sentences become more specific. Using adverbs well makes writing clearer and more interesting.",
+        "step_definition": "Students add adverbs to sentences to describe actions in detail.",
+        "framework_guidance": {
+          "key_principle": "Guide students to use adverbs to modify verbs and adjectives effectively."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Add basic adverbs to describe actions simply.",
+            "example": "Complete a sentence with words like 'quickly', 'slowly', or 'quietly'.",
+            "question_stem": "How can we say how it happened?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Choose adverbs that show detail or manner.",
+            "example": "Write how an animal moves or how a person speaks using suitable adverbs.",
+            "question_stem": "What adverb makes this clearer?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Use varied adverbs for richer style.",
+            "example": "Rewrite a short paragraph by swapping common adverbs with more precise ones to add impact.",
+            "question_stem": "How do your adverbs change the meaning?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Conjunctions",
+        "example_question": "How can we join these ideas?",
+        "block_type": "BuildIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/orange_conjunctions.svg",
+        "description": "Students learn how to connect ideas smoothly using conjunctions. Linking thoughts helps writing flow and shows relationships. Mastering conjunctions supports clear, complex sentences.",
+        "step_definition": "Students combine two ideas with conjunctions to write clear connected sentences.",
+        "framework_guidance": {
+          "key_principle": "Teach students to choose conjunctions that clarify meaning."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Use simple joining words like 'and' or 'but'.",
+            "example": "Combine two short facts using 'and', like 'I like cats and dogs.'",
+            "question_stem": "What word joins these ideas?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Use conjunctions to show cause and effect or contrast.",
+            "example": "Write two linked sentences using 'because', 'although', or 'so'.",
+            "question_stem": "How can you link these thoughts?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Use different conjunctions in longer, more complex sentences.",
+            "example": "Write a paragraph connecting multiple ideas with varied conjunctions for flow.",
+            "question_stem": "What conjunction makes your point clearer?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Prepositions",
+        "example_question": "Where is it? When did it happen?",
+        "block_type": "BuildIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/orange_prepositions.svg",
+        "description": "Students use prepositions to show where, when, or how things relate. This builds accuracy in describing details and locations. Using prepositions clearly helps others understand ideas better.",
+        "step_definition": "Students add prepositions to describe time, place, or direction in sentences.",
+        "framework_guidance": {
+          "key_principle": "Help students use prepositions correctly in context."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Use simple words for place or time.",
+            "example": "Put objects in places like 'on the table' or 'under the chair'.",
+            "question_stem": "Where is it?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Use prepositions in phrases with more context.",
+            "example": "Describe where animals live using prepositional phrases, e.g., 'in the forest'.",
+            "question_stem": "What preposition fits best?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Use varied prepositions for richer sentences.",
+            "example": "Write detailed sentences that show where and when actions happen.",
+            "question_stem": "How do your prepositions add clarity?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Target Vocabulary",
+        "example_question": "What key words do we need to know?",
+        "block_type": "SayIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/orange_target_vocab.svg",
+        "description": "Students use subject-specific words to explain ideas clearly. Knowing and practicing target words builds confidence in speaking and writing. It supports understanding of new topics and deeper discussion.",
+        "step_definition": "Students learn and say key topic words in their explanations and answers.",
+        "framework_guidance": {
+          "key_principle": "Encourage repeated use of key words in speaking and writing."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Say basic topic words aloud.",
+            "example": "Name new words about weather like 'storm', 'cloud', or 'wind'.",
+            "question_stem": "What is this word?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Use new words in full sentences.",
+            "example": "Explain a science idea using key topic terms correctly.",
+            "question_stem": "How can you use this word?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Discuss ideas using key words accurately.",
+            "example": "Debate a topic using important subject terms to show understanding.",
+            "question_stem": "Where does this word fit best?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Verb",
+        "example_question": "What action is happening?",
+        "block_type": "SayIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/orange_verbs.svg",
+        "description": "Students identify and use action words to say what people or things do. Strong verb choices make writing clear and lively. They help students explain events or ideas with precision.",
+        "step_definition": "Students find or use verbs in sentences to describe actions clearly.",
+        "framework_guidance": {
+          "key_principle": "Model clear and accurate verb use."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Spot and use simple verbs.",
+            "example": "Circle verbs in short sentences like 'The dog runs.'",
+            "question_stem": "What is the action?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Use verbs in different tenses.",
+            "example": "Rewrite a short story using past, present, and future tense verbs.",
+            "question_stem": "How does the verb change?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Replace weak verbs with stronger ones.",
+            "example": "Edit a paragraph by swapping common verbs for vivid action words.",
+            "question_stem": "Which verb makes this clearer?",
+            "scaffold_level": "Low"
+          }
+        }
+      }
+    ]
+  },
+
+  
+
+  "Yellow": {
+    "category": "Clarifying and Checking",
+    "description": "Focuses on deepening students’ understanding by helping them clarify, illustrate, justify, and test their ideas. These skills encourage learners to expand on what they know, back up their thinking with evidence, and double-check information for accuracy. This builds thoughtful, clear, and well-reasoned communication.",
+    "usage": "When students need to expand, support, check, or prove their thinking",
+    "cognitive_purpose": "Help students clarify, illustrate, justify, and check their ideas",
+    "skills": [
+      {
+        "skill": "Amplify",
+        "example_question": "How can you add more to this idea?",
+        "block_type": "SayIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/yellow_amplify.svg",
+        "description": "Students expand an idea by adding detail, examples, or emphasis. Amplifying makes ideas clearer and helps students communicate their thinking more strongly and persuasively.",
+        "step_definition": "Students extend their answers by adding extra information, reasons, or more precise words. They may rewrite sentences to include added details that deepen the idea.",
+        "framework_guidance": {
+          "key_principle": "Encourage students to expand ideas with additional information, examples, or stronger language choices."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Add simple extra details to build an idea.",
+            "example": "Add another sentence to say more about a topic, e.g., 'It was sunny. The warm sun made the flowers bloom.'",
+            "question_stem": "What more can you add?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Add reasons or examples to deepen an idea.",
+            "example": "Support an opinion with extra evidence, e.g., 'Dogs make good pets because they are loyal and can keep you active.'",
+            "question_stem": "How can you expand this?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Use amplification to persuade or emphasise key points.",
+            "example": "Rewrite a paragraph to highlight important parts and make your argument more convincing.",
+            "question_stem": "How does amplifying help your idea?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Exemplify",
+        "example_question": "Can you give an example?",
+        "block_type": "BuildIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/yellow_exemplify.svg",
+        "description": "Students strengthen ideas by adding clear, relevant examples. Giving examples helps make abstract points concrete and proves that students understand what they’re explaining.",
+        "step_definition": "Students provide one or more examples that relate directly to their point. They may share real-life cases, facts, or illustrations to make ideas clearer.",
+        "framework_guidance": {
+          "key_principle": "Support students to use relevant, clear examples that show and explain ideas effectively."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Give a simple, clear example to support an idea.",
+            "example": "Name an example of a mammal, e.g., 'A dog is a mammal.'",
+            "question_stem": "What’s an example?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Use detailed examples and explain why they fit.",
+            "example": "Give an example and connect it to the main idea, e.g., 'Dolphins are mammals because they breathe air and feed their babies milk.'",
+            "question_stem": "What’s a strong example?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Use multiple examples to strengthen an argument.",
+            "example": "List two or three examples that prove a bigger point, e.g., 'Lions, tigers, and cheetahs are all big cats that hunt in the wild.'",
+            "question_stem": "How do your examples support your idea?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Explain",
+        "example_question": "How can you make this clearer?",
+        "block_type": "SayIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/yellow_explain.svg",
+        "description": "Students make their ideas clear by explaining them step by step or using simple language. Explaining helps learners break down information and show deep understanding.",
+        "step_definition": "Students restate or expand on an idea in their own words. They may use clear steps, simpler phrases, or visuals to help others understand.",
+        "framework_guidance": {
+          "key_principle": "Teach students to use clear language, logical order, and supportive details when explaining ideas."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Explain a simple idea or fact clearly.",
+            "example": "Explain how a plant grows: 'A seed needs soil, water, and sunlight to grow.'",
+            "question_stem": "What does this mean?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Explain with extra steps or details.",
+            "example": "Explain how photosynthesis works in clear steps.",
+            "question_stem": "How can you make this clearer?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Explain complex ideas with supporting examples and reasons.",
+            "example": "Explain why recycling helps the environment, using facts and examples to clarify your point.",
+            "question_stem": "How can you explain this fully?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Validate",
+        "example_question": "How do you know this is right?",
+        "block_type": "MapIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/yellow_validate.svg",
+        "description": "Students check that an idea or answer is true by using evidence or reasoning. Validation helps students build confidence in their answers and avoid mistakes.",
+        "step_definition": "Students confirm their answers by checking facts, finding supporting evidence, or explaining their reasoning.",
+        "framework_guidance": {
+          "key_principle": "Guide students to back up their answers with clear evidence or logical explanations."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Check basic facts for correctness.",
+            "example": "Look up a fact to make sure an answer is true.",
+            "question_stem": "Is this right?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Validate ideas with supporting evidence.",
+            "example": "Prove a claim with examples or data, e.g., 'I know it’s a mammal because it has fur and feeds its babies milk.'",
+            "question_stem": "What shows this is true?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Validate complex conclusions by checking supporting evidence.",
+            "example": "Use data or reasoning to check if a conclusion makes sense, e.g., 'Does the graph support your answer?'",
+            "question_stem": "How do you know this is valid?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Verify",
+        "example_question": "How can you prove it?",
+        "block_type": "MapIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/yellow_verify.svg",
+        "description": "Students double-check facts or ideas for truth and accuracy. Verifying builds strong habits of testing, confirming, and questioning to make sure information is correct.",
+        "step_definition": "Students test an idea by researching, cross-checking sources, or doing an experiment to confirm results.",
+        "framework_guidance": {
+          "key_principle": "Support students to test and confirm information through research, observation, or investigation."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Check a basic fact for accuracy.",
+            "example": "Use a book or trusted website to confirm a fact.",
+            "question_stem": "Is this correct?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Verify by comparing different reliable sources.",
+            "example": "Check the same information in two places to confirm it’s true.",
+            "question_stem": "How can you check this?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Verify ideas using a test, experiment, or investigation.",
+            "example": "Run a simple experiment to test if a statement is correct, like measuring to check if a prediction is true.",
+            "question_stem": "How can you prove this works?",
+            "scaffold_level": "Low"
+          }
+        }
+      }
+    ]
+  },
+
+
+  "Red": {
+    "category": "Extending Ideas",
+    "description": "Helps students think creatively and deeply about what they learn. Focuses on stretching thinking by combining, expanding, and transforming ideas. Supports critical, creative, and evaluative skills for higher-order reasoning.",
+    "usage": "When students deepen, extend or transform ideas",
+    "cognitive_purpose": "Stretch students to think critically, creatively and evaluatively",
+    "skills": [
+      {
+        "skill": "Combine",
+        "example_question": "How can you put these ideas together?",
+        "block_type": "BuildIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/red_combine.svg",
+        "description": "Students link different ideas or parts to make a new whole. Combining develops synthesis and helps students create stronger, richer understanding.",
+        "step_definition": "Students take separate ideas or pieces of information and merge them into one new idea or output.",
+        "framework_guidance": {
+          "key_principle": "Teach students to merge ideas purposefully."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Combine simple ideas.",
+            "example": "Combine two sentences into one.",
+            "question_stem": "How can you join these?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Combine multiple ideas meaningfully.",
+            "example": "Combine information from two sources to answer a question.",
+            "question_stem": "What links these ideas?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Combine different viewpoints to create a new concept.",
+            "example": "Merge ideas from different topics to create an original project.",
+            "question_stem": "What new idea comes from this?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Complete",
+        "example_question": "What can you add to finish this?",
+        "block_type": "BuildIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/red_complete.svg",
+        "description": "Students finish an incomplete idea, task or text. Completing strengthens understanding, helps close gaps, and encourages clear thinking.",
+        "step_definition": "Students add missing parts to make something whole or clear.",
+        "framework_guidance": {
+          "key_principle": "Support students to spot and fill gaps."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Complete simple missing details.",
+            "example": "Fill in missing words in a sentence.",
+            "question_stem": "What is missing?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Complete an unfinished idea with explanation.",
+            "example": "Finish writing the ending to a story.",
+            "question_stem": "How will you finish it?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Complete complex work with added detail.",
+            "example": "Complete an argument by adding supporting reasons.",
+            "question_stem": "What extra parts make this complete?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Designate",
+        "example_question": "What role or label fits this?",
+        "block_type": "MapIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/red_designate.svg",
+        "description": "Students choose labels, roles or categories for ideas or information. Designating helps organise thinking and show understanding of relationships.",
+        "step_definition": "Students assign clear labels, roles or categories to parts of a topic.",
+        "framework_guidance": {
+          "key_principle": "Guide students to organise ideas clearly."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Label simple things correctly.",
+            "example": "Label parts of a diagram.",
+            "question_stem": "What is this called?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Assign roles or categories and explain them.",
+            "example": "Sort ideas into groups and explain the choice.",
+            "question_stem": "How would you group these?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Designate roles in complex systems.",
+            "example": "Assign tasks or responsibilities in a team project.",
+            "question_stem": "What role does this play?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Elaborate",
+        "example_question": "How can you add detail to this?",
+        "block_type": "SayIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/red_elaborate.svg",
+        "description": "Students add depth and detail to ideas. Elaborating strengthens explanations and helps others understand complex points clearly.",
+        "step_definition": "Students expand on an idea by adding examples, details or explanations.",
+        "framework_guidance": {
+          "key_principle": "Encourage deeper detail to strengthen ideas."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Add simple extra information.",
+            "example": "Add one more detail to a statement.",
+            "question_stem": "What else can you say?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Expand with clear examples or explanations.",
+            "example": "Add reasons or evidence to support an idea.",
+            "question_stem": "How can you expand this?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Add depth with multiple layers of detail.",
+            "example": "Elaborate an argument by providing data, examples, and counterpoints.",
+            "question_stem": "What more depth can you add?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Generalise",
+        "example_question": "What general idea can you form?",
+        "block_type": "SayIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/red_generalise.svg",
+        "description": "Students form broad statements or rules by looking for patterns in examples. Generalising helps them see big ideas beyond specific details. It strengthens abstract thinking and pattern recognition.",
+        "step_definition": "Students observe examples and state a wider idea that fits them all.",
+        "framework_guidance": {
+          "key_principle": "Guide students to see wider patterns."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Spot simple common features.",
+            "example": "Look at different animals and say they all have fur or feathers.",
+            "question_stem": "What do these have in common?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Form a general statement from many examples.",
+            "example": "List facts about plants and generalise that most need sunlight and water to grow.",
+            "question_stem": "What bigger idea can you make?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Form a rule and test it with exceptions.",
+            "example": "Make a general rule about mammals and find any animals that don’t fit perfectly.",
+            "question_stem": "Does this apply broadly?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Generate Questions",
+        "example_question": "What questions can we ask?",
+        "block_type": "SayIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/red_generate_questions.svg",
+        "description": "Students come up with questions that help explore a topic deeply. Good questioning opens up thinking and leads to discovery. This builds curiosity, investigation and critical enquiry.",
+        "step_definition": "Students create their own questions to investigate ideas further.",
+        "framework_guidance": {
+          "key_principle": "Teach students to ask good, deep questions."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Ask simple fact-based questions.",
+            "example": "Ask who, what or when questions about a short text.",
+            "question_stem": "What do you want to know?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Ask questions that need explanation.",
+            "example": "Ask why something happened or how it works.",
+            "question_stem": "What deeper questions can you ask?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Ask open questions that provoke discussion.",
+            "example": "Ask big questions that challenge assumptions or ideas.",
+            "question_stem": "What questions spark more thinking?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Hypothesis",
+        "example_question": "What do you predict will happen?",
+        "block_type": "BuildIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/red_hypothesis.svg",
+        "description": "Students make testable guesses based on what they know. Hypothesising builds reasoning and prepares them to test and check ideas. It’s key for scientific thinking and problem solving.",
+        "step_definition": "Students state what they think might happen and explain why.",
+        "framework_guidance": {
+          "key_principle": "Guide students to form testable ideas."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Make simple predictions about what might come next.",
+            "example": "Predict what happens in a story after a cliffhanger ending.",
+            "question_stem": "What do you think will happen?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Make a clear prediction that can be tested.",
+            "example": "Predict what will happen in a science experiment and explain the reasoning.",
+            "question_stem": "Why do you think that?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Form detailed hypotheses and connect to evidence.",
+            "example": "Predict an outcome and link it to prior knowledge or data collected.",
+            "question_stem": "What evidence supports your prediction?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Imagine",
+        "example_question": "What can you create in your mind?",
+        "block_type": "BuildIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/red_imagine.svg",
+        "description": "Students picture new possibilities and scenarios in their mind. Imagining helps develop creativity and the ability to innovate. It supports solution-finding and inventive thinking.",
+        "step_definition": "Students think of new ideas or scenarios and explain them.",
+        "framework_guidance": {
+          "key_principle": "Encourage creative exploration."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Imagine basic changes or endings.",
+            "example": "Think of a different ending for a well-known story.",
+            "question_stem": "What could it look like?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Imagine alternative situations or outcomes.",
+            "example": "Imagine how a story would change if a major event didn’t happen.",
+            "question_stem": "What if...?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Imagine and plan creative new solutions.",
+            "example": "Invent a new product that solves a common problem.",
+            "question_stem": "What could you invent?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Infer",
+        "example_question": "What can you figure out?",
+        "block_type": "MapIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/red_infer.svg",
+        "description": "Students use clues and evidence to figure out meanings that aren’t stated directly. Inferring helps develop deeper reading and analytical skills. It supports making sense of information.",
+        "step_definition": "Students find hidden meaning or read between the lines.",
+        "framework_guidance": {
+          "key_principle": "Teach students to read between the lines."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Make simple guesses using clues.",
+            "example": "Infer what a character feels based on their actions and expressions.",
+            "question_stem": "What do you think is happening?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Infer deeper meaning from context.",
+            "example": "Work out the mood or theme of a story by reading between the lines.",
+            "question_stem": "Why do you think that?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Infer complex ideas or author’s purpose.",
+            "example": "Figure out what message an author is trying to convey beyond the obvious story.",
+            "question_stem": "What clues help you infer this?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Integrate",
+        "example_question": "How do these ideas fit together?",
+        "block_type": "MapIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/red_integrate.svg",
+        "description": "Students combine ideas or information from different sources. Integrating builds connections and a deeper understanding. It supports synthesis and complex reasoning.",
+        "step_definition": "Students join parts from different sources to create new understanding.",
+        "framework_guidance": {
+          "key_principle": "Help students synthesise ideas clearly."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Combine two facts or ideas.",
+            "example": "Integrate facts from two short texts to answer a question.",
+            "question_stem": "How do these fit?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Combine several sources meaningfully.",
+            "example": "Integrate text and data from a chart to explain a topic.",
+            "question_stem": "How do these work together?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Integrate ideas to develop new insights.",
+            "example": "Use research from books, articles, and interviews to write an informative report.",
+            "question_stem": "What new understanding comes from this?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Judge",
+        "example_question": "What do you think about it?",
+        "block_type": "SayIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/red_judge.svg",
+        "description": "Students form opinions, make judgments, and justify them clearly. Judging develops critical thinking and decision making. It builds the ability to weigh evidence and explain choices.",
+        "step_definition": "Students give an opinion and back it up with reasons.",
+        "framework_guidance": {
+          "key_principle": "Support fair and reasoned judgement."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Give simple likes or dislikes.",
+            "example": "Say whether you liked a story and why.",
+            "question_stem": "Do you agree?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Judge and justify with reasons.",
+            "example": "Explain why one idea is stronger than another.",
+            "question_stem": "Why do you think that?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Judge and critique deeply.",
+            "example": "Judge an author’s argument and explain its strengths and weaknesses.",
+            "question_stem": "What makes you think that?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "New Perspective",
+        "example_question": "How could you see this differently?",
+        "block_type": "SayIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/red_new_perspective.svg",
+        "description": "Students look at ideas from different angles. Seeing new perspectives builds empathy and flexible thinking. It helps students challenge assumptions and generate fresh insights.",
+        "step_definition": "Students view an idea from another angle and explain the shift.",
+        "framework_guidance": {
+          "key_principle": "Challenge students to see other viewpoints."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Suggest a simple alternative view.",
+            "example": "Imagine how a story looks from another character’s eyes.",
+            "question_stem": "What if you were them?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Explore and explain another viewpoint in depth.",
+            "example": "Take the other side of an argument and explain it.",
+            "question_stem": "How would someone else see this?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Create a fresh new angle or idea.",
+            "example": "Propose a completely new solution by shifting perspective on a problem.",
+            "question_stem": "What new angle can you add?",
+            "scaffold_level": "Low"
+          }
+        }
+      },
+      {
+        "skill": "Summarize",
+        "example_question": "What’s the main idea?",
+        "block_type": "SayIt",
+        "icon_url": "https://cdn.structural-learning.com/icons/red_summarize.svg",
+        "description": "Students pick out the main points and say them clearly. Summarising helps students focus on what matters most. It improves clarity, understanding, and communication.",
+        "step_definition": "Students pick the key ideas and restate them simply.",
+        "framework_guidance": {
+          "key_principle": "Teach students to identify what matters most."
+        },
+        "cognitive_complexity_levels": {
+          "getting_started": {
+            "description": "Summarize simple, short information.",
+            "example": "Summarize a short paragraph into one or two clear sentences.",
+            "question_stem": "What’s it about?",
+            "scaffold_level": "High"
+          },
+          "thinking_harder": {
+            "description": "Summarize longer information accurately.",
+            "example": "Summarize a whole chapter by stating its main events or ideas.",
+            "question_stem": "What are the main points?",
+            "scaffold_level": "Medium"
+          },
+          "stretching_thinking": {
+            "description": "Summarize and add evaluation.",
+            "example": "Summarize a news article and give your opinion on its message.",
+            "question_stem": "What’s the big idea here?",
+            "scaffold_level": "Low"
+          }
+        }
+      }
+    ]
   }
-  
+}
