@@ -12,6 +12,9 @@ from app.core.generation.build_enhanced_lecture import enhance_lesson_with_teach
 
 from app.config import settings
 
+
+
+
 client = OpenAI(api_key=settings.openai_api_key)
 logger = logging.getLogger(__name__)
 
@@ -24,7 +27,8 @@ async def generate_lesson_plan(
     step_count: int,
     available_time_minutes: int,
     curriculum: str = "General",
-    preferred_blocks: List[str] = None  
+    preferred_blocks: List[str] = None,
+
 ) -> Optional[Dict[str, Any]]:
     """
     Integrated lesson generation:
@@ -37,15 +41,16 @@ async def generate_lesson_plan(
 
         
         initial = generate_initial_lesson(
-            topic=topic,
-            subject=subject,
-            grade=grade,
-            difficulty=difficulty,
-            step_count=step_count,
-            available_time_minutes=available_time_minutes,
-            curriculum=curriculum,
-            preferred_blocks=preferred_blocks 
-        )
+    topic=topic,
+    subject=subject,
+    grade=grade,
+    difficulty=difficulty,
+    step_count=step_count,
+    available_time_minutes=available_time_minutes,
+    curriculum=curriculum,
+    preferred_blocks=preferred_blocks,
+     
+)
 
        
         skill_color_list = []

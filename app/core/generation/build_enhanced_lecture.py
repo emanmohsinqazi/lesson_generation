@@ -139,13 +139,118 @@
 #     final_result = generate_final_enhanced_lesson()
 #     print(json.dumps(final_result, indent=2))
 # build_enhanced_lecture.py
-import os
+# import os
+# import json
+# from openai import OpenAI
+# from dotenv import load_dotenv
+
+# from app.core.generation.First_call import generate_initial_lesson
+# from app.core.generation.enrich_steps import enrich_steps
+# import logging
+# from app.config import settings
+# import openai
+
+
+# # Set the global API key
+
+# client = OpenAI(api_key=settings.openai_api_key)
+# logger = logging.getLogger(__name__)
+
+
+# def enhance_lesson_with_teacher_instructions(initial: dict, enrichment: list) -> dict:
+#     """
+#     Final LLM call to rewrite/enhance each step’s:
+#     - title
+#     - description
+#     - step_definition
+#     - supporting_question
+#     - teacher_instructions
+#     - time_allocated + reason
+#     """
+#     steps_input = []
+#     for step, enrich in zip(initial.get("steps", []), enrichment):
+#         steps_input.append({
+#             "step_id": step.get("id", "unknown"),
+#             "block_type": step.get("block") or step.get("type"),  # Use block/type from First_call
+#             "skill": step.get("skill", "Unknown Skill"),
+#             "color": step.get("color", "Green"),
+#             "category": enrich.get("category", "General"),
+#             "complexity_level": step.get("complexity_level", "Unknown"),
+#             "complexity_level_description": step.get("complexity_level_description", ""),
+#             "current_description": enrich.get("description", ""),
+#             "current_step_definition": step.get("step_definition", []),
+#             "suggested_time_minutes": int(initial.get("available_time_minutes", 60) / len(initial.get("steps", [])))
+#         })
+
+#     prompt = f"""
+# You are an expert curriculum lesson designer.
+
+# TOPIC: "{initial.get('topic', 'Unknown')}"
+# GRADE: "{initial.get('grade', 'Unknown')}"
+# SUBJECT: "{initial.get('subject', 'Unknown')}"
+# CURRICULUM: "{initial.get('curriculum', 'Unknown')}"
+
+# TASK:
+# For each step in the lesson:
+# - Keep the `block_type` exactly as given.
+# - Write a clear, student-friendly `title` that summarizes the action or task.
+# - Rewrite the `description` so it directly connects to the topic and step goal.
+# - Rewrite the `step_definition` in clear steps.
+# - Add a clear `supporting_question` for students to think deeper.
+# - Add exactly 3 short `teacher_instructions` to guide the teacher.
+# - Allocate the given `suggested_time_minutes` for the step and explain WHY this much time is needed in a `time_rationale`.
+
+
+# RETURN JSON ONLY, NO MARKDOWN, NO EXPLANATION:
+
+# {{
+#   "lesson_plan": [
+#     {{
+#       "step": "...",
+#       "block_type": "...",
+#       "title": "...",
+#       "skill": "...",
+#       "color": "...",
+#       "category": "...",
+#       "complexity_level": "...",
+#       "complexity_level_description": "...",
+#       "description": "...",
+#       "step_definition": ["..."],
+#       "supporting_question": "...",
+#       "teacher_instructions": ["...", "...", "..."],
+#       "time_allocated_minutes": 15,
+#       "time_rationale": "..."
+#     }}
+#   ]
+# }}
+
+# INPUT DATA:
+# {json.dumps({"steps": steps_input}, indent=2)}
+# """
+
+#     response = client.chat.completions.create(
+#         model="gpt-4.1",
+#         messages=[
+#             {"role": "system", "content": "You are a helpful curriculum lesson enhancer."},
+#             {"role": "user", "content": prompt}
+#         ]
+#     )
+
+#     final_content = response.choices[0].message.content.strip()
+#     if final_content.startswith("```json"):
+#         final_content = final_content[7:].strip().rstrip("```").strip()
+#     elif final_content.startswith("```"):
+#         final_content = final_content[3:].strip().rstrip("```").strip()
+
+#     final_json = json.loads(final_content)
+
+#     return {
+#         "lesson_plan": final_json.get("lesson_plan", []),
+#         "lesson_metadata": initial.get("lesson_metadata", {}),
+#         "matching_scaffolds_by_step": initial.get("matching_scaffolds_by_step", {})
+#     }
 import json
 from openai import OpenAI
-from dotenv import load_dotenv
-
-from app.core.generation.First_call import generate_initial_lesson
-from app.core.generation.enrich_steps import enrich_steps
 import logging
 from app.config import settings
 client = OpenAI(api_key=settings.openai_api_key)
@@ -223,7 +328,7 @@ INPUT DATA:
 """
 
     response = client.chat.completions.create(
-        model="gpt-4.1",
+        model="gpt-4.1-mini",
         messages=[
             {"role": "system", "content": "You are a helpful curriculum lesson enhancer."},
             {"role": "user", "content": prompt}

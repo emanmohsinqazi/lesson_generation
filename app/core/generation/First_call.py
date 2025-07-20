@@ -617,6 +617,8 @@ def generate_initial_lesson(
     step_count: int,
     preferred_blocks: list
 ) -> dict:
+    if step_count > 6:
+        raise ValueError("Step count cannot exceed 6. Please provide step_count ≤ 6.")
     allowed_colors = ["Green", "Blue", "Yellow", "Orange", "Red"]
     color_order = {"Green": 1, "Blue": 2, "Yellow": 3, "Orange": 4, "Red": 5}
     lesson_id = str(uuid.uuid4())
@@ -1116,7 +1118,7 @@ Generate exactly {step_count} instructional steps increasing in complexity.
 """
 
     response = client.chat.completions.create(
-        model="gpt-4.1",
+        model="gpt-4.1-mini",
         messages=[
             {"role": "system", "content": "You are a helpful curriculum lesson generator."},
             {"role": "user", "content": prompt}

@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
 # Import routers
-from app.api.routes import lesson, health,resources
+from app.api.routes import lesson, health,resources,secure
 
 # Configure logging
 configure_logging()
@@ -148,6 +148,7 @@ async def structural_learning_exception_handler(request, exc):
 app.include_router(health.router)
 app.include_router(lesson.router)
 app.include_router(resources.router)
+app.include_router(secure.router)
 
 
 @app.get("/")

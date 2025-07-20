@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     secret_key: str = Field(alias="SECRET_KEY")
     cors_origins: List[str] = Field(default=["http://localhost:3000"], alias="CORS_ORIGINS")
 
+    # JWT Settings  
+    jwt_secret_key: str = Field(alias="JWT_SECRET_KEY")
+    jwt_algorithm: str = Field(default="HS256", alias="JWT_ALGORITHM")
+    jwt_expiry_minutes: int = Field(default=120, alias="JWT_EXPIRY_MINUTES")
+
     # Optional extensions
     enable_feedback_collection: bool = False
     enable_block_regeneration: bool = False
@@ -42,9 +47,9 @@ class Settings(BaseSettings):
     model_config = {
         "env_file": ".env",
         "case_sensitive": False,
-        "populate_by_name": True  # Allow fallback to field names if alias fails
+        "populate_by_name": True
     }
 
 
-# Global settings instance
+#  Global settings instance
 settings = Settings()

@@ -47,3 +47,4 @@ class GenerationContext(BaseModel):
     difficulty: float
     curriculum_context: Optional[str] = None  # RAG context
     user_preferences: Optional[Dict[str, Any]] = None
+    lesson_generation_count: Optional[int] = 1

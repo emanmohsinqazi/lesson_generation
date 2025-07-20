@@ -2,15 +2,13 @@ from pydantic import BaseModel, Field, validator
 from typing import List, Optional
 from enum import Enum
 
-
 class BlockType(str, Enum):
     MAP_IT = "MapIt"
     SAY_IT = "SayIt"
     BUILD_IT = "BuildIt"
 
-
 class LessonRequest(BaseModel):
-    user_id:str= Field(..., description="ID of the user making the request")
+    user_id: str = Field(..., description="ID of the user making the request")
     grade: str = Field(..., description="Grade level (e.g., 'Year 4', 'Grade 5')")
     curriculum: str = Field(..., description="Curriculum standard (e.g., 'UK KS2', 'NGSS')")
     subject: str = Field(..., description="Subject area (e.g., 'Science', 'Mathematics')")
@@ -41,6 +39,15 @@ class LessonRequest(BaseModel):
         le=120,
         description="Available lesson time in minutes"
     )
+
+   
+    lesson_generation_count: int = Field(
+        default=1,
+        ge=1,
+        le=5,
+        description="How many lessons to generate (max 5)"
+    )
+
     @validator('available_time_minutes')
     def validate_time_vs_steps(cls, v, values):
         if v is not None and 'step_count' in values:
@@ -51,7 +58,6 @@ class LessonRequest(BaseModel):
                     f'Minimum needed: {min_time_needed} min.'
                 )
         return v
-
 
 class SequenceRequest(BaseModel):
     base_request: LessonRequest = Field(..., description="Base lesson request to use as a template for the sequence")

@@ -20,8 +20,11 @@ pc = Pinecone(api_key=settings.pinecone_api_key)
 index = pc.Index(settings.pinecone_index_name)
 
 # Initialize OpenAI client
-client = OpenAI(api_key=settings.openai_api_key)
+#client = OpenAI(api_key=settings.openai_api_key)
+import openai
+from app.config import settings
 
+client = OpenAI(api_key=settings.openai_api_key)
 
 def get_embedding(text: str, model: str = "text-embedding-3-small") -> List[float]:
     try:
