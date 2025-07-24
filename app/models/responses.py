@@ -147,7 +147,7 @@ class LessonBlock(BaseModel):
     title: str
     description: str
 
-    step_definition: List[str]  #  match your transform: detailed steps
+    step_definition: List[str]  
 
     skill: SkillMetadata
     supporting_question: str
@@ -161,6 +161,7 @@ class LessonBlock(BaseModel):
     time_rationale: Optional[str] = ""
 
     media: Optional[List[str]] = []
+    difficulty: Optional[float] = None
 
     
 
@@ -168,7 +169,7 @@ class LessonBlock(BaseModel):
 class LessonMetadata(BaseModel):
     skills_used: List[str]
     cognitive_progression: List[str]
-    estimated_duration: str  # matches: "15 minutes"
+    estimated_duration: str  
     difficulty_level: str
     scaffolding_summary: Optional[Dict[str, Any]] = None
     time_breakdown: Optional[Dict[str, Any]] = None
@@ -180,8 +181,7 @@ class LessonResponse(BaseModel):
     grade: str
     subject: str
     curriculum: str
-    difficulty: float
-    blocks: List[LessonBlock]  #  same as your transform’s output
+    blocks: List[LessonBlock]  
     metadata: LessonMetadata
     generated_at: datetime = Field(default_factory=datetime.utcnow)
 

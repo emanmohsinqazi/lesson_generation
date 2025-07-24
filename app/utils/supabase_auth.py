@@ -1,44 +1,38 @@
 import requests
 from app.config import settings
+from jose import jwt, JWTError, ExpiredSignatureError
 
 def validate_supabase_jwt(token: str) -> dict:
     """
-    Validate a Supabase JWT by calling Supabase's /auth/v1/user endpoint.
+    Validate Supabase JWT by decoding it locally with the secret.
     """
     try:
-        response = requests.get(
-            f"{settings.supabase_url}/auth/v1/user",
-            headers={
-                "Authorization": f"Bearer {token}",
-                "apikey": settings.supabase_key,
-            }
+        payload = jwt.decode(
+            token,
+            settings.supabase_jwt_secret, 
+            algorithms=["HS256"],
+            options={"verify_aud": False},  
         )
 
-        if response.status_code == 200:
-            user = response.json()
-            return {
-                "valid": True,
-                "user": {
-                    "id": user["id"],
-                    "email": user["email"],
-                    "created_at": user["created_at"]
-                }
+        
+        return {
+            "valid": True,
+            "user": {
+                "id": payload.get("sub"),
+                "email": payload.get("email") or payload.get("user_metadata", {}).get("email"),
+                "email_verified": payload.get("user_metadata", {}).get("email_verified"),
+                "raw_payload": payload
             }
+        }
 
-        elif response.status_code == 401:
-            return {
-                "valid": False,
-                "error": "Unauthorized: Invalid or expired token"
-            }
-
-        else:
-            return {
-                "valid": False,
-                "error": f"Unexpected response: {response.status_code}: {response.text}"
-            }
-
-    except Exception as e:
+    except ExpiredSignatureError:
         return {
             "valid": False,
-            "error": f"Token validation error: {str(e)}"
+            "error": "Token has expired."
+        }
+
+    except JWTError as e:
+        return {
+            "valid": False,
+            "error": f"Token is invalid: {str(e)}"
         }

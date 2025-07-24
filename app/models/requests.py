@@ -47,7 +47,9 @@ class LessonRequest(BaseModel):
         le=5,
         description="How many lessons to generate (max 5)"
     )
-
+    complexity_mode: Optional[str] = "automatic"
+    
+    step_difficulties: Optional[List[List[float]]] = None  
     @validator('available_time_minutes')
     def validate_time_vs_steps(cls, v, values):
         if v is not None and 'step_count' in values:

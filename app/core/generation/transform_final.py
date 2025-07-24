@@ -10,19 +10,32 @@ from app.core.rag.s3_utils import get_skill_card_signed_url
 
 logger = logging.getLogger(__name__)
 
+import random
 
 def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> dict:
     blocks = []
     total_estimated_time = 0
 
+    
+    step_difficulties = request.get("step_difficulties")
+
+    
+    if not step_difficulties:
+        step_difficulties = [
+            round(random.uniform(0.3, 0.9), 2)
+            for _ in llm_output.get("lesson_plan", [])
+        ]
+
     for i, step in enumerate(llm_output.get("lesson_plan", []), start=1):
         skill_name = step.get("skill", "Unknown Skill")
         color = step.get("color", "Green")
-
         icon_url = get_skill_card_signed_url(color, skill_name)
 
         time_minutes = step.get("time_allocated_minutes", 0)
         total_estimated_time += time_minutes
+
+       
+        step_difficulty = step_difficulties[i - 1] if i - 1 < len(step_difficulties) else round(random.uniform(0.3, 0.9), 2)
 
         blocks.append({
             "id": f"step_{i}",
@@ -36,13 +49,14 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
                 "icon_url": icon_url,
                 "category": step.get("category", "General")
             },
-            "supporting_question": step.get("supporting_question", "What makes this step important?"),
+            "supporting_question": step.get("supporting_question", "Why is this step important?"),
             "complexity_level": step.get("complexity_level", "Getting Started"),
             "complexity_level_description": step.get("complexity_level_description", ""),
             "teacher_instructions": step.get("teacher_instructions", []),
             "time_allocated_minutes": time_minutes,
             "time_rationale": step.get("time_rationale", ""),
-            "media": []
+            "media": [],
+            "difficulty": step_difficulty   
         })
 
     skills_used = list({
@@ -56,7 +70,6 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
         "grade": request.get("grade") or "Unknown Grade",
         "subject": request.get("subject") or "Unknown Subject",
         "curriculum": request.get("curriculum") or "Unknown Curriculum",
-        "difficulty": request.get("difficulty", 0.5),
         "blocks": blocks,
         "metadata": {
             "skills_used": skills_used,
@@ -68,7 +81,10 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
             "adaptations_made": None
         },
         "generated_at": datetime.utcnow().isoformat(),
+        "scaffolds": [],
+        "scaffold_resources": []
     }
+
 
 
 def main():

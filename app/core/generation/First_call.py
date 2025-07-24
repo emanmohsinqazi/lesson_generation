@@ -1154,3 +1154,78 @@ Generate exactly {step_count} instructional steps increasing in complexity.
 
     except json.JSONDecodeError:
         raise ValueError(f"Failed to parse JSON:\n\n{content}")
+async def generate_initial_lesson_manual(
+    topic: str,
+    subject: str,
+    curriculum: str,
+    grade: str,
+    difficulty: float,
+    available_time_minutes: int,
+    step_count: int,
+    preferred_blocks: list,
+    manual_complexities: list
+) -> dict:
+    """
+    First step for MANUAL flow.
+    Uses same OpenAI client.
+    """
+
+    lesson_id = str(uuid.uuid4())
+
+    prompt = f"""
+# Manual Lesson Flow
+
+Topic: {topic}
+Subject: {subject}
+Curriculum: {curriculum}
+Grade: {grade}
+Difficulty: {difficulty}
+Time: {available_time_minutes} mins
+Steps: {step_count}
+Preferred Blocks: {preferred_blocks}
+Manual Complexities: {manual_complexities}
+
+INSTRUCTIONS:
+- Generate {step_count} steps.
+- For each step, use preferred blocks in round robin.
+- Each step MUST use the given manual_complexities list in order.
+- For each step, choose a suitable skill.
+- Output valid JSON ONLY.
+
+OUTPUT FORMAT:
+{{
+  "lesson_id": "{lesson_id}",
+  "steps": [
+    {{
+      "step": 1,
+      "block": "SayIt",
+      "skill": "Explain",
+      "color": "Yellow",
+      "complexity": "{manual_complexities[0]}",
+      "title": "Explain basic ideas."
+    }}
+  ]
+}}
+    """
+
+    response = client.chat.completions.create(
+        model="gpt-4o",
+        messages=[
+            {"role": "system", "content": "You are a lesson generator for manual flow."},
+            {"role": "user", "content": prompt}
+        ]
+    )
+
+    content = response.choices[0].message.content.strip()
+
+    if content.startswith("```json"):
+        content = content[7:].strip("`").strip()
+    elif content.startswith("```"):
+        content = content.strip("`").strip()
+
+    try:
+        data = json.loads(content)
+        return data
+
+    except json.JSONDecodeError:
+        raise ValueError(f"Manual: Could not parse JSON:\n{content}")

@@ -28,6 +28,22 @@ supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 EMAIL = "omarashrafml001@gmail.com"
 PASSWORD = "password123"  
+async def register_user(email: str, password: str):
+    logger.info(f" Registering user: {email}")
+    try:
+        response = supabase.auth.sign_up({
+            "email": email,
+            "password": password
+        })
+
+        if response.session and response.session.access_token:
+            logger.info(f"User registered successfully. Access token:\n\n{response.session.access_token}\n")
+        elif response.user:
+            logger.info("User registered but email confirmation may be required.")
+        else:
+            logger.error(" Registration failed with no session or user returned.")
+    except Exception as e:
+        logger.exception(" Exception during registration (might already be registered)")
 
 async def generate_token_for_user(email: str, password: str):
     logger.info(f" Signing in user: {email}")
@@ -46,5 +62,9 @@ async def generate_token_for_user(email: str, password: str):
         logger.exception(" Exception during sign-in")
         raise e
 
+async def main():
+    await register_user(EMAIL, PASSWORD)
+    await generate_token_for_user(EMAIL, PASSWORD)
+
 if __name__ == "__main__":
-    asyncio.run(generate_token_for_user(EMAIL, PASSWORD))
+    asyncio.run(main())
