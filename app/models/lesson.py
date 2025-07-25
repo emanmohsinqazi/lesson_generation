@@ -32,7 +32,7 @@ class LessonPlan(BaseModel):
     subject: str
     curriculum: str
     difficulty: float
-    blocks: List[Dict[str, Any]]  # Will contain LessonBlock data
+    blocks: List[Dict[str, Any]]  
     metadata: Dict[str, Any]
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)

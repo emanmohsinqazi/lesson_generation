@@ -1,38 +1,30 @@
-import requests
+from supabase import create_client, Client
 from app.config import settings
-from jose import jwt, JWTError, ExpiredSignatureError
+from typing import Dict, Any
 
-def validate_supabase_jwt(token: str) -> dict:
-    """
-    Validate Supabase JWT by decoding it locally with the secret.
-    """
+def create_supabase_client() -> Client:
+    if not settings.supabase_url or not settings.supabase_key:
+        raise ValueError("Supabase URL and Key are required in environment variables.")
+
+    return create_client(settings.supabase_url, settings.supabase_key)
+
+async def sign_in_with_password(email: str, password: str) -> Dict[str, Any]:
+    supabase = create_supabase_client()
     try:
-        payload = jwt.decode(
-            token,
-            settings.supabase_jwt_secret, 
-            algorithms=["HS256"],
-            options={"verify_aud": False},  
-        )
+        response = supabase.auth.sign_in_with_password({
+            "email": email,
+            "password": password
+        })
 
-        
         return {
-            "valid": True,
-            "user": {
-                "id": payload.get("sub"),
-                "email": payload.get("email") or payload.get("user_metadata", {}).get("email"),
-                "email_verified": payload.get("user_metadata", {}).get("email_verified"),
-                "raw_payload": payload
-            }
+            "success": True,
+            "user": response.user,
+            "session": response.session,
+            "access_token": response.session.access_token if response.session else None
         }
-
-    except ExpiredSignatureError:
+    except Exception as e:
         return {
-            "valid": False,
-            "error": "Token has expired."
-        }
-
-    except JWTError as e:
-        return {
-            "valid": False,
-            "error": f"Token is invalid: {str(e)}"
+            "success": False,
+            "error": str(e),
+            "access_token": None
         }
