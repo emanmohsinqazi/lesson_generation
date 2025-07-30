@@ -614,8 +614,10 @@ def generate_initial_lesson(
     grade: str,
     difficulty: float,
     available_time_minutes: int,
-    step_count: int,
-    preferred_blocks: list
+     step_count: int,
+    preferred_blocks: list,
+    program: str,
+    learning_objective: str = None  
 ) -> dict:
     if step_count > 6:
         raise ValueError("Step count cannot exceed 6. Please provide step_count ≤ 6.")
@@ -660,7 +662,9 @@ def generate_initial_lesson(
         "difficulty": 0.3,
         "available_time_minutes": 90,
         "step_count": 3,
-        "preferred_blocks": ["SayIt", "MapIt"]
+        "preferred_blocks": ["SayIt", "MapIt"],
+        "program": "Climate Awareness and Geography Essentials",
+        "learning_objective": "Understand different types of weather and their seasonal impact."
       },
       "expected_output": {
         "steps": [
@@ -703,7 +707,8 @@ def generate_initial_lesson(
         "difficulty": 0.75,
         "available_time_minutes": 100,
         "step_count": 4,
-        "preferred_blocks": ["BuildIt"]
+        "preferred_blocks": ["BuildIt"],
+        "program": "Engineering and Design Fundamentals"
       },
       "expected_output": {
         "steps": [
@@ -755,7 +760,9 @@ def generate_initial_lesson(
         "difficulty": 0.4,
         "available_time_minutes": 75,
         "step_count": 3,
-        "preferred_blocks": ["SayIt"]
+        "preferred_blocks": ["SayIt"],
+        "program": "Life Sciences - Environmental Systems",
+        "learning_objective": "Students will be able to describe and sequence the stages of the water cycle."
       },
       "expected_output": {
         "steps": [
@@ -798,7 +805,8 @@ def generate_initial_lesson(
         "difficulty": 0.8,
         "available_time_minutes": 90,
         "step_count": 3,
-        "preferred_blocks": ["SayIt", "BuildIt"]
+        "preferred_blocks": ["SayIt", "BuildIt"],
+        "program": "Communication & Rhetoric Skills"
       },
       "expected_output": {
         "steps": [
@@ -841,7 +849,8 @@ def generate_initial_lesson(
         "difficulty": 0.6,
         "available_time_minutes": 80,
         "step_count": 4,
-        "preferred_blocks": ["MapIt"]
+        "preferred_blocks": ["MapIt"],
+        "program": "Earth & Space Science Series"
       },
       "expected_output": {
         "steps": [
@@ -893,7 +902,9 @@ def generate_initial_lesson(
         "difficulty": 0.9,
         "available_time_minutes": 120,
         "step_count": 5,
-        "preferred_blocks": ["MapIt", "BuildIt"]
+        "preferred_blocks": ["MapIt", "BuildIt"],
+        "program": "Plant Biology Unit",
+        "learning_objective": "Explain the inputs, processes, and outcomes of photosynthesis."
       },
       "expected_output": {
         "steps": [
@@ -954,7 +965,8 @@ def generate_initial_lesson(
         "difficulty": 0.5,
         "available_time_minutes": 60,
         "step_count": 3,
-        "preferred_blocks": []
+        "preferred_blocks": [],
+        "program": "Digital Literacy & Ethics"
       },
       "expected_output": {
         "steps": [
@@ -990,20 +1002,23 @@ def generate_initial_lesson(
     }
   ]
 }
+    objective_text = f"- Learning Objective: {learning_objective}" if learning_objective else ""
 
     prompt = f"""
 # You are an expert curriculum designer.
 
 # LESSON SPECIFICATIONS:
-- Topic: {topic}
+Topic: {topic}
 - Subject: {subject}
 - Curriculum: {curriculum}
+- Program: {program}
 - Grade: {grade}
 - Difficulty: {difficulty}
 - Time Available: {available_time_minutes} mins
 - Required Steps: {step_count}
 - Preferred Blocks: {preferred_blocks}
 - Color Order: {spread_colors}
+{objective_text}
 
 # OBJECTIVE:
 Generate exactly {step_count} instructional steps increasing in complexity.
@@ -1016,6 +1031,8 @@ Generate exactly {step_count} instructional steps increasing in complexity.
 - Complexity level should be picked based on increasing order for each step context 
 - Ensure that each step's allocated time falls within the correct range for its color.
 - Time per step should match the complexity level and instructional demands.
+- Use the **Program** (e.g., PYP) to guide the lesson structure and teaching style.
+- If a **Learning Objective** is provided, align steps and skills with it.
 
 # TIME CONSTRAINT (HARD RULE):
 - The total estimated time for all steps combined MUST be ≤ {available_time_minutes} minutes.
@@ -1161,29 +1178,33 @@ async def generate_initial_lesson_manual(
     grade: str,
     difficulty: float,
     available_time_minutes: int,
-    step_count: int,
+     step_count: int,
     preferred_blocks: list,
-    manual_complexities: list
+    manual_complexities: list,
+    program: str,
+    learning_objective: str = None
 ) -> dict:
     """
     First step for MANUAL flow.
     Uses same OpenAI client.
     """
+    objective_text = f"- Learning Objective: {learning_objective}" if learning_objective else ""
 
     lesson_id = str(uuid.uuid4())
 
     prompt = f"""
 # Manual Lesson Flow
 
-Topic: {topic}
 Subject: {subject}
 Curriculum: {curriculum}
+Program: {program}
 Grade: {grade}
 Difficulty: {difficulty}
 Time: {available_time_minutes} mins
 Steps: {step_count}
 Preferred Blocks: {preferred_blocks}
 Manual Complexities: {manual_complexities}
+{objective_text}
 
 INSTRUCTIONS:
 - Generate {step_count} steps.
@@ -1209,7 +1230,7 @@ OUTPUT FORMAT:
     """
 
     response = client.chat.completions.create(
-        model="gpt-4o",
+        model="gpt-4.1-mini",
         messages=[
             {"role": "system", "content": "You are a lesson generator for manual flow."},
             {"role": "user", "content": prompt}

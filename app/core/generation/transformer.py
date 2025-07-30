@@ -1,32 +1,74 @@
 import json
 import logging
 from datetime import datetime
+import random
 
 from app.core.generation.First_call import generate_initial_lesson
 from app.core.generation.enrich_steps import enrich_steps
 from app.core.generation.build_enhanced_lecture import enhance_lesson_with_teacher_instructions
-
 from app.core.rag.s3_utils import get_skill_card_signed_url
 
 logger = logging.getLogger(__name__)
-import random
 
-from datetime import datetime
-import random
+
+def _as_string_list(maybe_list):
+    """
+    Normalize an input that might be:
+      - a list of strings
+      - a list of dicts like {"text": "..."}
+      - a single string
+      - None
+    into a List[str].
+    """
+    if maybe_list is None:
+        return []
+    if isinstance(maybe_list, list):
+        out = []
+        for item in maybe_list:
+            if isinstance(item, dict) and "text" in item:
+                out.append(str(item["text"]))
+            else:
+                out.append(str(item))
+        return out
+    
+    return [str(maybe_list)]
+
+
+def _as_single_sentence(maybe_list_or_str) -> str:
+    """
+    Normalize step_definition into a single descriptive string.
+    Accepts:
+      - list[str]
+      - list[{"text": "..."}]
+      - str
+    """
+    if isinstance(maybe_list_or_str, list):
+        parts = []
+        for item in maybe_list_or_str:
+            if isinstance(item, dict) and "text" in item:
+                parts.append(str(item["text"]).strip())
+            else:
+                parts.append(str(item).strip())
+        return " ".join([p for p in parts if p]).strip()
+    
+    return str(maybe_list_or_str).strip()
+
 
 def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> dict:
+    from uuid import uuid4
+
     blocks = []
+    steps = []
     total_estimated_time = 0
 
     
-    step_difficulties = request.get("step_difficulties")
+    step_difficulties = request.get("step_difficulties") or [
+        round(random.uniform(0.3, 0.9), 2) for _ in llm_output.get("lesson_plan", [])
+    ]
 
     
-    if not step_difficulties:
-        step_difficulties = [
-            round(random.uniform(0.3, 0.9), 2)
-            for _ in llm_output.get("lesson_plan", [])
-        ]
+    lesson_title = llm_output.get("lesson_title") or f"Lesson on {request.get('topic', 'Untitled Topic')}"
+    lesson_no = request.get("lesson_no", 1)
 
     for i, step in enumerate(llm_output.get("lesson_plan", []), start=1):
         skill_name = step.get("skill", "Unknown Skill")
@@ -36,15 +78,23 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
         time_minutes = step.get("time_allocated_minutes", 0)
         total_estimated_time += time_minutes
 
-        
-        step_difficulty = step_difficulties[i - 1] if i - 1 < len(step_difficulties) else round(random.uniform(0.3, 0.9), 2)
+        difficulty = (
+            step_difficulties[i - 1]
+            if i - 1 < len(step_difficulties)
+            else round(random.uniform(0.3, 0.9), 2)
+        )
 
-        blocks.append({
+       
+        step_definition_str = _as_single_sentence(step.get("step_definition", ""))
+        teacher_instructions_list = _as_string_list(step.get("teacher_instructions"))
+
+        
+        block_payload = {
             "id": f"step_{i}",
             "type": step.get("block_type", "SayIt"),
             "title": step.get("title", f"Step {i}"),
             "description": step.get("description", ""),
-            "step_definition": step.get("step_definition", []),
+            "step_definition": step_definition_str,
             "skill": {
                 "name": skill_name,
                 "color": color,
@@ -54,24 +104,50 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
             "supporting_question": step.get("supporting_question", "Why is this step important?"),
             "complexity_level": step.get("complexity_level", "Getting Started"),
             "complexity_level_description": step.get("complexity_level_description", ""),
-            "teacher_instructions": step.get("teacher_instructions", []),
+            "teacher_instructions": teacher_instructions_list,
             "time_allocated_minutes": time_minutes,
             "time_rationale": step.get("time_rationale", ""),
             "media": [],
-            "difficulty": step_difficulty   
+            "difficulty": difficulty,
+            "step_no": i,  
+        }
+        blocks.append(block_payload)
+
+        steps.append({
+            "title": step.get("title", f"Step {i}"),
+            "description": step.get("description", ""),
+            "step_definitions": step_definition_str,  
+            "difficulty": difficulty,
+            "type": step.get("block_type", "SayIt"),
+            "complexity_level": step.get("complexity_level", "Getting Started"),
+            "complexity_level_description": step.get("complexity_level_description", ""),
+            "teacher_instructions": teacher_instructions_list,
+            "time_allocated_minutes": time_minutes,
+            "time_rationale": step.get("time_rationale", ""),
+            "skills": [{
+                "name": skill_name,
+                "color": color,
+                "icon_url": icon_url,
+                "pd_resources": step.get("pd_resources", None),
+                "category": step.get("category", "General"),
+            }],
+            "skill_metadata": [{
+                "supporting_question": step.get("supporting_question", "Why is this step important?"),
+                "media": step.get("media", [])
+            }]
         })
 
     skills_used = list({
-        step.get("skill", "Unknown Skill")
-        for step in llm_output.get("lesson_plan", [])
-        if step.get("skill")
+        s.get("skill", "Unknown Skill")
+        for s in llm_output.get("lesson_plan", [])
+        if s.get("skill")
     })
 
-    return {
-        "topic": request.get("topic") or "Unknown Topic",
-        "grade": request.get("grade") or "Unknown Grade",
-        "subject": request.get("subject") or "Unknown Subject",
-        "curriculum": request.get("curriculum") or "Unknown Curriculum",
+    response = {
+        "topic": request.get("topic", "Unknown Topic"),
+        "grade": request.get("grade", "Unknown Grade"),
+        "subject": request.get("subject", "Unknown Subject"),
+        "curriculum": request.get("curriculum", "Unknown Curriculum"),
         "blocks": blocks,
         "metadata": {
             "skills_used": skills_used,
@@ -84,11 +160,19 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
         },
         "generated_at": datetime.utcnow().isoformat(),
         "scaffolds": [],
-        "scaffold_resources": []
+        "scaffold_resources": [],
+        "steps": steps,
+       
+        "lesson_title": lesson_title,
+        "lesson_no": lesson_no,
     }
 
+    if "program" in request:
+        response["program"] = request["program"]
+    if "learning_objective" in request:
+        response["learning_objective"] = request["learning_objective"]
 
-
+    return response
 def main():
     lesson_data = generate_initial_lesson()
 

@@ -23,6 +23,6 @@ async def get_scaffold_resources(
         top_k=top_k
     )
     return {
-        "user_id": current_user,  # optional: return or log it
+        "user_id": current_user,  
         "results": results
     }

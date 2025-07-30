@@ -88,7 +88,7 @@ class SupabaseClient:
     async def health_check(self) -> bool:
         """Check if Supabase is healthy"""
         try:
-            #  Fix: use .from_() instead of .table()
+            
             result = self.client.from_('profiles').select('id').limit(1).execute()
             return True
         except Exception as e:
@@ -96,5 +96,5 @@ class SupabaseClient:
             return False
 
 
-# Global instance
+
 supabase_client = SupabaseClient()

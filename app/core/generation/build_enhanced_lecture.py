@@ -295,7 +295,7 @@ For each step in the lesson:
 - Keep the `block_type` exactly as given.
 - Write a clear, student-friendly `title` that summarizes the action or task.
 - Rewrite the `description` so it directly connects to the topic and step goal.
-- Rewrite the `step_definition` in clear steps.
+- Write the step_definition as one concise descriptive sentence, not a list.
 - Add a clear `supporting_question` for students to think deeper.
 - Add exactly 3 short `teacher_instructions` to guide the teacher.
 - Allocate the given `suggested_time_minutes` for the step and explain WHY this much time is needed in a `time_rationale`.
@@ -314,7 +314,7 @@ RETURN JSON ONLY, NO MARKDOWN, NO EXPLANATION:
       "complexity_level": "...",
       "complexity_level_description": "...",
       "description": "...",
-      "step_definition": ["..."],
+      "step_definition": "...",
       "supporting_question": "...",
       "teacher_instructions": ["...", "...", "..."],
       "time_allocated_minutes": 15,

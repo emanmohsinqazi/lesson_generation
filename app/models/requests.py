@@ -13,8 +13,12 @@ class LessonRequest(BaseModel):
     user_id: str = Field(..., description="ID of the user making the request")
     grade: str = Field(..., description="Grade level (e.g., 'Year 4', 'Grade 5')")
     curriculum: str = Field(..., description="Curriculum standard (e.g., 'UK KS2', 'NGSS')")
+    program: str = Field(..., description="Program within curriculum (e.g., 'PYP', 'IGCSE')")  
     subject: str = Field(..., description="Subject area (e.g., 'Science', 'Mathematics')")
     topic: str = Field(..., description="Specific topic for the lesson")
+    learning_objective: Optional[str] = Field(
+        default=None, description="Optional learning objective to align with"
+    )  
 
     difficulty: float = Field(
         default=0.5,
@@ -53,21 +57,25 @@ class LessonRequest(BaseModel):
 
     step_difficulties: Optional[List[List[float]]] = None
 
-    
+   
     @field_validator("topic")
     def topic_not_numeric(cls, v):
         if v.strip().isdigit():
             raise ValueError("Topic must not be a number only.")
         return v
 
-    
     @field_validator("subject")
     def subject_not_numeric(cls, v):
         if v.strip().isdigit():
             raise ValueError("Subject must not be a number only.")
         return v
 
-    
+    @field_validator("program")
+    def program_not_empty(cls, v):
+        if not v.strip():
+            raise ValueError("Program must not be empty.")
+        return v
+
     @field_validator("available_time_minutes")
     def validate_time_vs_steps(cls, v, info):
         step_count = info.data.get("step_count")
@@ -80,7 +88,6 @@ class LessonRequest(BaseModel):
                 )
         return v
 
-    
     @model_validator(mode="after")
     def validate_manual_mode_step_difficulties(self):
         if self.complexity_mode == "manual":
@@ -97,7 +104,6 @@ class LessonRequest(BaseModel):
                     )
         return self
 
-    
     @model_validator(mode="after")
     def validate_auto_mode_no_difficulty(self):
         if self.complexity_mode != "manual" and self.difficulty != 0.5:

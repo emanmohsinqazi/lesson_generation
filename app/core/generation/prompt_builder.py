@@ -1,8 +1,8 @@
 import json
-from typing import Dict, Any
+from typing import Dict, Any, Optional
 from pathlib import Path
 from jinja2 import Template, Environment, FileSystemLoader
-from app.models.lesson import SkillSpec, GenerationContext
+
 from app.utils.exceptions import ValidationError
 from app.utils.logging import get_logger
 
@@ -12,7 +12,7 @@ logger = get_logger(__name__)
 class PromptBuilder:
     """Builds contextualized prompts for LLM generation."""
 
-    def __init__(self, templates_path: str = None):
+    def __init__(self, templates_path: Optional[str] = None):
         if templates_path is None:
             templates_path = Path(__file__).parent.parent.parent.parent / "data" / "prompts"
 
@@ -33,10 +33,10 @@ class PromptBuilder:
 
     def build_block_prompt(
         self,
-        skill: SkillSpec,
-        context: GenerationContext,
-        rag_context: str = None,
-        resource_file_name: str = None
+        skill: Any,
+        context: Any,
+        rag_context: Optional[str] = None,
+        resource_file_name: Optional[str] = None
     ) -> str:
         try:
             template_text = self._get_template(skill.block_type, skill.name)
@@ -70,7 +70,7 @@ class PromptBuilder:
             return f"{prompt}\n\n{schema_instruction}"
 
         except Exception as e:
-            logger.error("Error building prompt", error=str(e), skill=skill.name)
+            logger.error("Error building prompt", error=str(e), skill=getattr(skill, 'name', 'Unknown'))
             raise ValidationError(f"Failed to build prompt: {str(e)}")
 
     def _get_template(self, block_type: str, skill_name: str) -> str:
@@ -78,7 +78,7 @@ class PromptBuilder:
             if block_type in self._templates_data and skill_name in self._templates_data[block_type]:
                 return self._templates_data[block_type][skill_name]['template']
 
-            # Fallback generic template with 3 teacher instructions
+            # Fallback generic template
             generic_templates = {
                 'MapIt': """Create a MapIt activity for {{grade}} students learning about {{topic}} in {{subject}}.
 
@@ -196,4 +196,5 @@ IMPORTANT: Return ONLY valid JSON:
             raise ValidationError(f"Invalid JSON output: {str(e)}")
 
 
+# Global instance
 prompt_builder = PromptBuilder()
