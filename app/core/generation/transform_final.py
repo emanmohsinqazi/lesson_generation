@@ -6,7 +6,8 @@ import random
 from app.core.generation.First_call import generate_initial_lesson
 from app.core.generation.enrich_steps import enrich_steps
 from app.core.generation.build_enhanced_lecture import enhance_lesson_with_teacher_instructions
-from app.core.rag.s3_utils import get_skill_card_signed_url
+from app.core.generation.get_resources_url  import get_skill_card_url
+
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +74,7 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
     for i, step in enumerate(llm_output.get("lesson_plan", []), start=1):
         skill_name = step.get("skill", "Unknown Skill")
         color = step.get("color", "Green")
-        icon_url = get_skill_card_signed_url(color, skill_name)
+        icon_url = get_skill_card_url(color, skill_name)
 
         time_minutes = step.get("time_allocated_minutes", 0)
         total_estimated_time += time_minutes

@@ -13,7 +13,7 @@ from app.core.generation.transformer import transform_llm_output_to_lesson_respo
 from app.services.storage_service import storage_service
 from app.models.lesson import Lesson
 from app.core.generation.manual_call import generate_manual_lesson_plan
-from app.core.generation.get_skill_card_signed_url  import get_pd_resource_url
+from app.core.generation.get_resources_url  import get_pd_resource_url
 router = APIRouter(prefix="/lessons", tags=["lessons"])
 logger = get_logger(__name__)
 

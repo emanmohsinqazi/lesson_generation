@@ -31,36 +31,38 @@ pinecone_index_name = os.getenv("PINECONE_INDEX_NAME")
 index = pc.Index(pinecone_index_name) 
 
 
-def get_skill_card_signed_url(color: str, skill_name: str) -> str:
-    """
-    Given color and skill_name, build the public S3 URL and verify the object exists.
+def get_skill_card_url(skill_color, skill_name):
+    # Normalize inputs
+    skill_color = skill_color.strip().capitalize()
+    skill_name = " ".join(word.capitalize() for word in skill_name.strip().split())
 
-    Args:
-        color (str): Color category (e.g., "Green")
-        skill_name (str): Name of the skill (e.g., "Identify")
+    # Construct the object key
+    key = f"{SKILL_CARDS_FOLDER}/{skill_color}/{skill_name}.png"
 
-    Returns:
-        str: Public S3 URL of the image if found
+    # Initialize boto3 S3 client
+    s3 = boto3.client(
+        "s3",
+        region_name=AWS_REGION,
+        aws_access_key_id=AWS_ACCESS_KEY_ID,
+        aws_secret_access_key=AWS_SECRET_ACCESS_KEY
+    )
 
-    Raises:
-        FileNotFoundError: If the file doesn't exist in the S3 bucket
-        RuntimeError: For other S3 access errors
-    """
-    color = color.strip().capitalize()
-    skill_name = skill_name.strip().capitalize()
-    key = f"{SKILL_CARDS_FOLDER}/{color}/{skill_name}.png"
+    # Check if object exists
     try:
         s3.head_object(Bucket=S3_BUCKET, Key=key)
     except ClientError as e:
-        error_code = e.response["Error"]["Code"]
-        if error_code == "404":
-            raise FileNotFoundError(f"Skill card not found: {key}")
+        if e.response["Error"]["Code"] == "404":
+            raise FileNotFoundError(f"Skill card not found in S3: {key}")
         else:
-            raise RuntimeError(f"Error checking skill card object: {e}")
+            raise
 
+    # Return public S3 URL
     return f"https://{S3_BUCKET}.s3.amazonaws.com/{key}"
 
-def get_pd_resource_url(topic: str, subject: str, expires_in: int = 3600) -> str:
+
+
+
+def get_pd_resource_url(topic: str, subject: str) -> str:
     """
     Get a PD resource URL (preferably signed, fallback to public) based on topic + subject using Gemini and Pinecone.
     """
@@ -98,21 +100,23 @@ def get_pd_resource_url(topic: str, subject: str, expires_in: int = 3600) -> str
                 return ""
             else:
                 raise RuntimeError(f"S3 head_object error: {e}")
+    
+        return f"https://{S3_BUCKET}.s3.amazonaws.com/{key}"
 
         
-        try:
-            signed_url = s3.generate_presigned_url(
-                'get_object',
-                Params={'Bucket': S3_BUCKET, 'Key': key},
-                ExpiresIn=expires_in
-            )
-            print(f"[INFO] Retrieved signed URL: {signed_url}")
-            return signed_url
-        except Exception as e:
-            print(f"[WARN] Failed to generate signed URL for {filename}: {e}")
-            fallback_url = f"https://{S3_BUCKET}.s3.{settings.aws_region}.amazonaws.com/{key}"
-            print(f"[INFO] Fallback to public URL: {fallback_url}")
-            return fallback_url
+        # try:
+        #     signed_url = s3.generate_presigned_url(
+        #         'get_object',
+        #         Params={'Bucket': S3_BUCKET, 'Key': key},
+        #         ExpiresIn=expires_in
+        #     )
+        #     print(f"[INFO] Retrieved signed URL: {signed_url}")
+        #     return signed_url
+        # except Exception as e:
+        #     print(f"[WARN] Failed to generate signed URL for {filename}: {e}")
+        #     fallback_url = f"https://{S3_BUCKET}.s3.{settings.aws_region}.amazonaws.com/{key}"
+        #     print(f"[INFO] Fallback to public URL: {fallback_url}")
+        #     return fallback_url
 
     except Exception as e:
         print(f"[ERROR] Error retrieving PD resource: {e}")
