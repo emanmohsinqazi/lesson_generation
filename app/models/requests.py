@@ -11,6 +11,9 @@ class BlockType(str, Enum):
 
 class LessonRequest(BaseModel):
     user_id: str = Field(..., description="ID of the user making the request")
+    organization_id: Optional[str] = Field(
+        default=None, description="Optional organization ID if applicable"
+    )
     grade: str = Field(..., description="Grade level (e.g., 'Year 4', 'Grade 5')")
     curriculum: str = Field(..., description="Curriculum standard (e.g., 'UK KS2', 'NGSS')")
     program: str = Field(..., description="Program within curriculum (e.g., 'PYP', 'IGCSE')")  
@@ -57,7 +60,6 @@ class LessonRequest(BaseModel):
 
     step_difficulties: Optional[List[List[float]]] = None
 
-   
     @field_validator("topic")
     def topic_not_numeric(cls, v):
         if v.strip().isdigit():

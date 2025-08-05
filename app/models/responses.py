@@ -71,7 +71,6 @@ class LessonBlock(BaseModel):
     media: Optional[List[str]] = []
     difficulty: Optional[float] = None
 
-  
     step_no: Optional[int] = None  
 
 
@@ -102,4 +101,5 @@ class LessonResponse(BaseModel):
     learning_objective: Optional[str] = None
     scaffolds: List[Dict[str, Any]] = []
     scaffold_resources: Optional[List[ScaffoldResource]] = []
+    pd_resources: List[str] = []
     generated_at: datetime = Field(default_factory=datetime.utcnow)

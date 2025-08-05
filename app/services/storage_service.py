@@ -35,6 +35,7 @@ class StorageService:
             
             lesson_data = {
                 "user_id": str(lesson.user_id),
+                "organization_id": str(lesson.organization_id),
                 "grade": lesson.grade,
                 "subject": lesson.subject,
                 "curriculum": lesson.curriculum,
@@ -44,6 +45,7 @@ class StorageService:
                 "topic": lesson.topic,
                 "lesson_generation_count": lesson.lesson_generation_count,
                 "lesson_title": lesson.lesson_title,
+                "pd_resources": lesson.pd_resources or [] ,
                 "lesson_no": lesson.lesson_no
             }
 

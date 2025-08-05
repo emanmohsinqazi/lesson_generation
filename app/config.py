@@ -10,12 +10,12 @@ class Settings(BaseSettings):
 
     # === OpenAI ===
     openai_api_key: str = Field(alias="OPENAI_API_KEY")
-
+    gemini_api_key: str = Field(alias="GEMINI_API_KEY")
     # === Pinecone ===
     pinecone_api_key: str = Field(alias="PINECONE_API_KEY")
     pinecone_environment: str = Field(alias="PINECONE_ENVIRONMENT")
-    pinecone_index_name: str = Field(default="scaffold-resources-final", alias="PINECONE_INDEX_NAME")
-    pinecone_resource_index_name: str = "scaffold-resources-final"
+    pinecone_index_name: str = Field(default="image-descriptions-index", alias="PINECONE_INDEX_NAME")
+    pinecone_resource_index_name: str = "image-descriptions-index"
 
     # === AWS / S3 ===
     aws_access_key_id: str = Field(alias="AWS_ACCESS_KEY_ID")

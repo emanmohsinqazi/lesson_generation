@@ -1,5 +1,6 @@
 from typing import List, Optional
 from pydantic import BaseModel, field_validator
+from uuid import UUID
 
 class Skill(BaseModel):
     name: str
@@ -34,8 +35,6 @@ class Step(BaseModel):
             return v.strip().lower()
         return v
 
-    
-
     @field_validator("teacher_instructions", mode="before")
     @classmethod
     def normalize_teacher_instructions(cls, v):
@@ -46,19 +45,21 @@ class Step(BaseModel):
         return [{"text": item} if isinstance(item, str) else item for item in v]
 
 class Lesson(BaseModel):
-    user_id: str
+    user_id: UUID
     grade: str
     subject: str
     curriculum: str
     available_time_minutes: int
+    organization_id: str
     program: Optional[str]
     learning_objective: Optional[str]
     topic: Optional[str]
     lesson_generation_count: Optional[int] = 1
-    lesson_id: Optional[str] = None
-    lesson_title: Optional[str]  
+    lesson_id: Optional[UUID] = None
+    lesson_title: Optional[str]
     lesson_no: Optional[int] = 1
     steps: List[Step] = []
+    pd_resources: Optional[List[str]] = []  
 
     @field_validator("topic", mode="before")
     @classmethod

@@ -13,10 +13,9 @@ from app.core.generation.transformer import transform_llm_output_to_lesson_respo
 from app.services.storage_service import storage_service
 from app.models.lesson import Lesson
 from app.core.generation.manual_call import generate_manual_lesson_plan
-
+from app.core.generation.get_skill_card_signed_url  import get_pd_resource_url
 router = APIRouter(prefix="/lessons", tags=["lessons"])
 logger = get_logger(__name__)
-
 
 async def _save_adaptive_lesson_plan(
     lesson_id: str,
@@ -28,44 +27,36 @@ async def _save_adaptive_lesson_plan(
     topic: str,
     lesson_count: int,
     lesson_title: str,
-    lesson_no: int
+    lesson_no: int,
+    pd_resources: Optional[List[str]] = None
 ):
     for i, step in enumerate(steps):
         step["step_order"] = i + 1
 
         ti = step.get("teacher_instructions", [])
-        if isinstance(ti, list):
-            step["teacher_instructions"] = [
-                item["text"] if isinstance(item, dict) and "text" in item else str(item)
-                for item in ti
-            ]
-        else:
-            step["teacher_instructions"] = []
+        step["teacher_instructions"] = [
+            item["text"] if isinstance(item, dict) and "text" in item else str(item)
+            for item in ti
+        ] if isinstance(ti, list) else []
 
         si = step.get("student_instructions", [])
-        if isinstance(si, list):
-            step["student_instructions"] = [
-                item["text"] if isinstance(item, dict) and "text" in item else str(item)
-                for item in si
-            ]
-        else:
-            step["student_instructions"] = []
+        step["student_instructions"] = [
+            item["text"] if isinstance(item, dict) and "text" in item else str(item)
+            for item in si
+        ] if isinstance(si, list) else []
 
         definitions = step.get("step_definitions", [])
-        if isinstance(definitions, list):
-            texts = [
-                item["text"] if isinstance(item, dict) and "text" in item else str(item)
-                for item in definitions
-            ]
-            step["step_definitions"] = " ".join(texts).strip()
-        else:
-            step["step_definitions"] = str(definitions).strip()
+        step["step_definitions"] = " ".join([
+            item["text"] if isinstance(item, dict) and "text" in item else str(item)
+            for item in definitions
+        ]).strip() if isinstance(definitions, list) else str(definitions).strip()
 
     lesson = Lesson(
         lesson_id=lesson_id,
         user_id=user_id,
         grade=request.grade,
         subject=request.subject,
+        organization_id=request.organization_id,
         curriculum=request.curriculum,
         available_time_minutes=request.available_time_minutes,
         program=request.program,
@@ -74,11 +65,11 @@ async def _save_adaptive_lesson_plan(
         lesson_generation_count=lesson_count,
         steps=steps,
         lesson_title=lesson_title,
-        lesson_no=lesson_no
+        lesson_no=lesson_no,
+        pd_resources=pd_resources if pd_resources else []
     )
 
     await storage_service.save_lesson(lesson)
-
 @router.post("/generatePlan", response_model=List[LessonResponse])
 async def generate_lesson_plan_route(
     request: LessonRequest,
@@ -90,7 +81,6 @@ async def generate_lesson_plan_route(
     if not request.program:
         raise HTTPException(status_code=400, detail="'program' is required.")
 
-    
     existing_lesson = await storage_service.get_lesson_by_user_and_topic(
         user_id=str(current_user),
         topic=request.topic.strip().lower()
@@ -170,6 +160,13 @@ async def generate_lesson_plan_route(
         lesson_title = result.get("lesson_title", f"Lesson on {topic}")
         lesson_no = i + 1
 
+        pd_resource_url = None
+        try:
+            pd_resource_url = get_pd_resource_url(topic=topic, subject=request.subject)
+            logger.info("Retrieved PD resource URL", extra={"url": pd_resource_url})
+        except Exception as e:
+            logger.warning("PD resource not found", extra={"topic": topic, "subject": request.subject, "error": str(e)})
+
         await _save_adaptive_lesson_plan(
             lesson_id=lesson_id,
             request=request,
@@ -180,10 +177,11 @@ async def generate_lesson_plan_route(
             topic=topic,
             lesson_count=request.lesson_generation_count,
             lesson_title=lesson_title,
-            lesson_no=lesson_no
+            lesson_no=lesson_no,
+            pd_resources=[pd_resource_url] if pd_resource_url else []
         )
 
-        all_responses.append(LessonResponse(
+        response_item = LessonResponse(
             lesson_id=lesson_id,
             topic=topic,
             subject=request.subject,
@@ -198,10 +196,16 @@ async def generate_lesson_plan_route(
             scaffolds=result.get("scaffolds", []),
             scaffold_resources=result.get("scaffold_resources", []),
             lesson_title=lesson_title,
-            lesson_no=lesson_no
-        ))
+            lesson_no=lesson_no,
+            pd_resources=[pd_resource_url] if pd_resource_url else []
+        )
+
+        logger.info("Lesson response prepared", extra={"lesson_id": lesson_id, "pd_resources": response_item.pd_resources})
+        all_responses.append(response_item)
 
     return all_responses
+
+
 
 @router.get("/all", response_model=List[LessonResponse])
 async def get_all_lessons_for_user(
