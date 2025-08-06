@@ -115,7 +115,7 @@ async def rag_retrieval_exception_handler(request, exc):
         status_code=503,
         content={"error": "Context Retrieval Error", "message": "Failed to retrieve curriculum context."}
     )
-
+ 
 
 @app.exception_handler(DatabaseError)
 async def database_exception_handler(request, exc):
