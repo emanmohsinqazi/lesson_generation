@@ -34,8 +34,13 @@ jobs:
             git stash push -m "backup-$(date +%Y%m%d-%H%M%S)" || true
           fi
           
-          # Get latest code
-          git pull origin feature/deploy
+          # Get latest code with proper conflict resolution
+          echo "Fetching latest changes..."
+          git fetch origin feature/deploy
+          
+          # Reset to match remote exactly (this will overwrite local changes)
+          echo "Resetting to remote branch..."
+          git reset --hard origin/feature/deploy
           
           # Activate conda environment
           source ~/miniconda3/etc/profile.d/conda.sh  # or ~/anaconda3/etc/profile.d/conda.sh
