@@ -10,8 +10,8 @@ from app.secrets import EMAIL, PASSWORD
 router = APIRouter()
 
 @router.post("/login")
-async def login():
-    result = await sign_in_with_password(EMAIL, PASSWORD)
+async def login(email: str, password: str):
+    result = await sign_in_with_password(email, password)
 
     if result["success"]:
         access_token = result["access_token"]
