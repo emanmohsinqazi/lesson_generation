@@ -9,8 +9,10 @@ from app.config import settings
 import openai 
 from openai import OpenAI
 import os
-import google.generativeai as genai
-genai.configure(api_key=settings.gemini_api_key)
+from openai import OpenAI
+from botocore.exceptions import ClientError
+
+client = OpenAI()
 AWS_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID")
 AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
 AWS_REGION = "us-east-1"
@@ -59,64 +61,51 @@ def get_skill_card_url(skill_color, skill_name):
     # Return public S3 URL
     return f"https://{S3_BUCKET}.s3.amazonaws.com/{key}"
 
-
-
-
 def get_pd_resource_url(topic: str, subject: str) -> str:
-    """
-    Get a PD resource URL (preferably signed, fallback to public) based on topic + subject using Gemini and Pinecone.
-    """
     query = f"{topic.strip()} {subject.strip()}"
 
     try:
-        print("[INFO] Getting Gemini embedding for query...")
-        response = genai.embed_content(
-            model="models/embedding-001",
-            content=query,
-            task_type="retrieval_query"
+        print("[INFO] Getting OpenAI embedding for query...")
+        response = client.embeddings.create(
+            model="text-embedding-3-small",
+            input=[query]
         )
-        query_embedding = response["embedding"]
-        print(f"[DEBUG] Embedding length: {len(query_embedding)}")
+        query_embedding = response.data[0].embedding
+
         pinecone_response = index.query(
             vector=query_embedding,
             top_k=1,
             include_metadata=True
         )
+
         matches = pinecone_response.get("matches", [])
         if not matches:
             print("[INFO] No matches found in Pinecone.")
             return ""
 
-        filename = matches[0]["metadata"].get("filename")
+        filename = matches[0].metadata.get("filename")
         if not filename:
             print("[WARN] Match found but no filename in metadata.")
             return ""
+
         key = f"{PD_RESOURCE_PREFIX}/{filename}"
+        s3 = boto3.client(
+            "s3",
+            region_name=AWS_REGION,
+            aws_access_key_id=AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=AWS_SECRET_ACCESS_KEY
+        )
+
         try:
             s3.head_object(Bucket=S3_BUCKET, Key=key)
         except ClientError as e:
             if e.response["Error"]["Code"] == "404":
-                print(f"[ERROR] File not found in S3: {key}")
-                return ""
+                raise FileNotFoundError(f"PD resource not found in S3: {key}")
             else:
-                raise RuntimeError(f"S3 head_object error: {e}")
-    
-        return f"https://{S3_BUCKET}.s3.amazonaws.com/{key}"
+                raise
 
         
-        # try:
-        #     signed_url = s3.generate_presigned_url(
-        #         'get_object',
-        #         Params={'Bucket': S3_BUCKET, 'Key': key},
-        #         ExpiresIn=expires_in
-        #     )
-        #     print(f"[INFO] Retrieved signed URL: {signed_url}")
-        #     return signed_url
-        # except Exception as e:
-        #     print(f"[WARN] Failed to generate signed URL for {filename}: {e}")
-        #     fallback_url = f"https://{S3_BUCKET}.s3.{settings.aws_region}.amazonaws.com/{key}"
-        #     print(f"[INFO] Fallback to public URL: {fallback_url}")
-        #     return fallback_url
+        return f"https://{S3_BUCKET}.s3.amazonaws.com/{key}"
 
     except Exception as e:
         print(f"[ERROR] Error retrieving PD resource: {e}")
