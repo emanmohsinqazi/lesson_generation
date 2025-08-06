@@ -26,7 +26,7 @@ jobs:
           set -e
           
           # Navigate to app directory
-          cd ai-lesson-generation
+          cd deploy
           
           # Backup current version (recommended to keep this)
           if [ -d ".git" ]; then
