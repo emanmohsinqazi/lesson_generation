@@ -165,11 +165,11 @@ async def root():
 # CI/CD will handle this, but for local testing:
  
 
-if __name__ == "__main__":
-    uvicorn.run(
-        "app.main:app",
-        host="0.0.0.0",
-        port=3000,
-        reload=settings.debug,
-        log_level=settings.log_level.lower()
-    )
+# if __name__ == "__main__":
+#     uvicorn.run(
+#         "app.main:app",
+#         host="0.0.0.0",
+#         port=3000,
+#         reload=settings.debug,
+#         log_level=settings.log_level.lower()
+#     )
