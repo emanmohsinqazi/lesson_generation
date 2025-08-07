@@ -1,49 +1,69 @@
-from pydantic import BaseModel, Field
-from typing import List, Optional, Dict, Any
-from datetime import datetime
-from uuid import UUID, uuid4
+from typing import List, Optional
+from pydantic import BaseModel, field_validator
+from uuid import UUID
 
-
-class SkillSpec(BaseModel):
-    """Specification for a thinking skill"""
+class Skill(BaseModel):
     name: str
     color: str
-    block_type: str
-    example_question: str
-    description: str
-    icon_url: str
-    media_suggestion: Optional[str] = None
+    icon_url: Optional[str]
+    pd_resources: Optional[str]
+    category: Optional[str]
 
+class SkillMetadata(BaseModel):
+    supporting_question: str
+    media: List[str]
 
-class BlockSpec(BaseModel):
-    """Specification for generating a lesson block"""
-    skill: SkillSpec
-    sequence_order: int
-    context: Dict[str, Any]
-
-
-class LessonPlan(BaseModel):
-    """Internal lesson plan model"""
-    id: str = Field(default_factory=lambda: str(uuid4()))
-    user_id: Optional[str] = None
+class Step(BaseModel):
     title: str
-    topic: str
+    description: str
+    type: str
+    difficulty: float
+    step_definitions: str
+    complexity_level: Optional[str]
+    complexity_level_description: Optional[str]
+    teacher_instructions: List[dict]
+    time_allocated_minutes: int
+    time_rationale: Optional[str]
+    skills: List[Skill]
+    skill_metadata: List[SkillMetadata]
+    step_order: int
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def normalize_title(cls, v):
+        if isinstance(v, str):
+            return v.strip().lower()
+        return v
+
+    @field_validator("teacher_instructions", mode="before")
+    @classmethod
+    def normalize_teacher_instructions(cls, v):
+        if v is None:
+            return []
+        if not isinstance(v, list):
+            raise ValueError("teacher_instructions must be a list.")
+        return [{"text": item} if isinstance(item, str) else item for item in v]
+
+class Lesson(BaseModel):
+    user_id: UUID
     grade: str
     subject: str
     curriculum: str
-    difficulty: float
-    blocks: List[Dict[str, Any]]  # Will contain LessonBlock data
-    metadata: Dict[str, Any]
-    created_at: datetime = Field(default_factory=datetime.utcnow)
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
+    available_time_minutes: int
+    organization_id: str
+    program: Optional[str]
+    learning_objective: Optional[str]
+    topic: Optional[str]
+    lesson_generation_count: Optional[int] = 1
+    lesson_id: Optional[UUID] = None
+    lesson_title: Optional[str]
+    lesson_no: Optional[int] = 1
+    steps: List[Step] = []
+    pd_resources: Optional[List[str]] = []  
 
-
-class GenerationContext(BaseModel):
-    """Context for lesson generation"""
-    topic: str
-    grade: str
-    subject: str
-    curriculum: str
-    difficulty: float
-    curriculum_context: Optional[str] = None  # RAG context
-    user_preferences: Optional[Dict[str, Any]] = None
+    @field_validator("topic", mode="before")
+    @classmethod
+    def normalize_topic(cls, v):
+        if isinstance(v, str):
+            return v.strip().lower()
+        return v

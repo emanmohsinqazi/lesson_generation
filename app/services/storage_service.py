@@ -1,173 +1,177 @@
 from typing import List, Optional
+from uuid import UUID
 from app.database.repositories.lesson_repo import LessonRepository
-from app.models.lesson import LessonPlan
+from app.models.lesson import Lesson
 from app.utils.exceptions import DatabaseError
 from app.utils.logging import get_logger
+from app.database.supabase_client import supabase_client
+from fastapi.concurrency import run_in_threadpool
 
 logger = get_logger(__name__)
 
 
 class StorageService:
     """Service for managing lesson storage operations"""
-    
+
     def __init__(self):
         self.lesson_repo = LessonRepository()
-    
-    async def save_lesson(self, lesson_plan: LessonPlan) -> str:
-        """
-        Save a lesson plan to storage
-        
-        Args:
-            lesson_plan: The lesson plan to save
-            
-        Returns:
-            The lesson ID
-        """
+
+    async def get_lesson_by_user_and_topic(self, user_id: str, topic: str) -> Optional[Lesson]:
+        def _check_existing():
+            response = supabase_client.client \
+                .from_("lessons") \
+                .select("*") \
+                .eq("user_id", user_id) \
+                .eq("topic", topic) \
+                .limit(1) \
+                .execute()
+            return response.data
+
+        existing = await run_in_threadpool(_check_existing)
+        return Lesson(**existing[0]) if existing else None
+
+    async def save_lesson(self, lesson: Lesson) -> UUID:
         try:
-            lesson_id = await self.lesson_repo.create_lesson(lesson_plan)
             
-            logger.info(
-                "Lesson saved successfully",
-                lesson_id=lesson_id,
-                user_id=lesson_plan.user_id,
-                topic=lesson_plan.topic
-            )
-            
+            lesson_data = {
+                "user_id": str(lesson.user_id),
+                "organization_id": str(lesson.organization_id),
+                "grade": lesson.grade,
+                "subject": lesson.subject,
+                "curriculum": lesson.curriculum,
+                "available_time_minutes": lesson.available_time_minutes,
+                "program": lesson.program,
+                "learning_objective": lesson.learning_objective,
+                "topic": lesson.topic,
+                "lesson_generation_count": lesson.lesson_generation_count,
+                "lesson_title": lesson.lesson_title,
+                "pd_resources": lesson.pd_resources or [] ,
+                "lesson_no": lesson.lesson_no
+            }
+
+            lesson_response = supabase_client.client \
+                .from_("lessons") \
+                .insert(lesson_data) \
+                .execute()
+
+            lesson_id = UUID(lesson_response.data[0]["lesson_id"])
+
+            for step in lesson.steps:
+                step_data = {
+                    "lesson_id": str(lesson_id),
+                    "title": step.title,
+                    "difficulty": step.difficulty,
+                    "description": step.description,
+                    "step_definitions": step.step_definitions,
+                    "type": step.type,
+                    "complexity_level": step.complexity_level,
+                    "time_allocated_minutes": step.time_allocated_minutes,
+                    "complexity_level_description": step.complexity_level_description,
+                    "teacher_instructions": step.teacher_instructions,
+                    "time_rationale": step.time_rationale,
+                    "step_order": step.step_order,
+                }
+
+                step_response = supabase_client.client \
+                    .from_("steps") \
+                    .insert(step_data) \
+                    .execute()
+
+                step_id = step_response.data[0]["step_id"]
+
+                for skill in step.skills:
+                    skill_data = {
+                        "lesson_id": str(lesson_id),
+                        "step_id": str(step_id),
+                        "name": skill.name,
+                        "color": skill.color,
+                        "icon_url": skill.icon_url,
+                        "pd_resources": skill.pd_resources,
+                        "category": skill.category,
+                    }
+                    supabase_client.client.from_("skills").insert(skill_data).execute()
+
+                for meta in step.skill_metadata:
+                    meta_data = {
+                        "lesson_id": str(lesson_id),
+                        "step_id": str(step_id),
+                        "supporting_question": meta.supporting_question,
+                        "media": meta.media,
+                    }
+                    supabase_client.client.from_("skill_metadata").insert(meta_data).execute()
+
+            logger.info("Lesson saved successfully", extra={
+                "lesson_id": str(lesson_id),
+                "user_id": str(lesson.user_id)
+            })
+
             return lesson_id
-            
+
         except Exception as e:
-            return "abc"
-            # logger.error(
-            #     "Error saving lesson",
-            #     error=str(e),
-            #     lesson_id=lesson_plan.id,
-            #     user_id=lesson_plan.user_id
-            # )
-            # raise DatabaseError(f"Failed to save lesson: {str(e)}")
-    
-    async def get_lesson(self, lesson_id: str) -> Optional[LessonPlan]:
-        """
-        Retrieve a lesson by ID
-        
-        Args:
-            lesson_id: The lesson ID to retrieve
-            
-        Returns:
-            LessonPlan object or None if not found
-        """
+            logger.error("Error saving lesson", extra={
+                "error": str(e),
+                "lesson_id": None,
+                "user_id": str(lesson.user_id)
+            })
+            raise DatabaseError(f"Failed to save lesson: {str(e)}")
+
+    async def get_lesson(self, lesson_id: str) -> Optional[Lesson]:
         try:
-            lesson_plan = await self.lesson_repo.get_lesson(lesson_id)
-            
-            if lesson_plan:
-                logger.debug("Lesson retrieved successfully", lesson_id=lesson_id)
-            else:
-                logger.debug("Lesson not found", lesson_id=lesson_id)
-            
-            return lesson_plan
-            
+            return await self.lesson_repo.get_lesson(lesson_id)
         except Exception as e:
-            logger.error("Error retrieving lesson", error=str(e), lesson_id=lesson_id)
+            logger.error("Error retrieving lesson", extra={"error": str(e), "lesson_id": lesson_id})
             raise DatabaseError(f"Failed to retrieve lesson: {str(e)}")
-    
-    async def get_user_lessons(self, user_id: str, limit: int = 50) -> List[LessonPlan]:
-        """
-        Get all lessons for a specific user
-        
-        Args:
-            user_id: The user ID
-            limit: Maximum number of lessons to return
-            
-        Returns:
-            List of lesson plans
-        """
+
+    async def get_user_lessons(self, user_id: str, limit: int = 50) -> List[Lesson]:
         try:
-            lessons = await self.lesson_repo.get_user_lessons(user_id, limit)
-            
-            logger.info(
-                "User lessons retrieved",
-                user_id=user_id,
-                count=len(lessons)
-            )
-            
+            def _fetch_lessons():
+                response = supabase_client.client.from_("lessons").select("*").eq("user_id", user_id).limit(limit).execute()
+                return response.data
+
+            lessons_raw = await run_in_threadpool(_fetch_lessons)
+            lessons = [Lesson(**lesson) for lesson in lessons_raw] if lessons_raw else []
+
+            logger.info("User lessons retrieved", extra={"user_id": user_id, "count": len(lessons)})
             return lessons
-            
         except Exception as e:
-            logger.error("Error retrieving user lessons", error=str(e), user_id=user_id)
+            logger.error("Error retrieving user lessons", extra={"error": str(e), "user_id": user_id})
             raise DatabaseError(f"Failed to retrieve user lessons: {str(e)}")
-    
+
     async def update_lesson(self, lesson_id: str, user_id: str, updates: dict) -> bool:
-        """
-        Update a lesson (future extension point)
-        
-        Args:
-            lesson_id: The lesson ID to update
-            user_id: The user ID (for ownership verification)
-            updates: Dictionary of fields to update
-            
-        Returns:
-            True if successful, False otherwise
-        """
         try:
-            # Verify ownership first
             lesson = await self.get_lesson(lesson_id)
             if not lesson or lesson.user_id != user_id:
-                logger.warning(
-                    "Unauthorized lesson update attempt",
-                    lesson_id=lesson_id,
-                    user_id=user_id
-                )
+                logger.warning("Unauthorized lesson update attempt", extra={"lesson_id": lesson_id, "user_id": user_id})
                 return False
-            
-            # Perform update
+
             success = await self.lesson_repo.update_lesson(lesson_id, updates)
-            
+
             if success:
-                logger.info("Lesson updated successfully", lesson_id=lesson_id)
-            
+                logger.info("Lesson updated successfully", extra={"lesson_id": lesson_id})
+
             return success
-            
         except Exception as e:
-            logger.error("Error updating lesson", error=str(e), lesson_id=lesson_id)
+            logger.error("Error updating lesson", extra={"error": str(e), "lesson_id": lesson_id})
             raise DatabaseError(f"Failed to update lesson: {str(e)}")
-    
+
     async def delete_lesson(self, lesson_id: str, user_id: str) -> bool:
-        """
-        Delete a lesson (future extension point)
-        
-        Args:
-            lesson_id: The lesson ID to delete
-            user_id: The user ID (for ownership verification)
-            
-        Returns:
-            True if successful, False otherwise
-        """
         try:
             success = await self.lesson_repo.delete_lesson(lesson_id, user_id)
-            
+
             if success:
-                logger.info("Lesson deleted successfully", lesson_id=lesson_id)
+                logger.info("Lesson deleted successfully", extra={"lesson_id": lesson_id})
             else:
-                logger.warning("Lesson deletion failed", lesson_id=lesson_id, user_id=user_id)
-            
+                logger.warning("Lesson deletion failed", extra={"lesson_id": lesson_id, "user_id": user_id})
+
             return success
-            
         except Exception as e:
-            logger.error("Error deleting lesson", error=str(e), lesson_id=lesson_id)
+            logger.error("Error deleting lesson", extra={"error": str(e), "lesson_id": lesson_id})
             raise DatabaseError(f"Failed to delete lesson: {str(e)}")
-    
+
     async def get_lesson_statistics(self, user_id: str) -> dict:
-        """
-        Get lesson statistics for a user (future extension point)
-        
-        Args:
-            user_id: The user ID
-            
-        Returns:
-            Dictionary containing user's lesson statistics
-        """
         try:
-            lessons = await self.get_user_lessons(user_id, limit=1000)  # Get more for stats
-            
+            lessons = await self.get_user_lessons(user_id, limit=1000)
+
             if not lessons:
                 return {
                     'total_lessons': 0,
@@ -175,36 +179,34 @@ class StorageService:
                     'most_used_skills': [],
                     'average_difficulty': 0
                 }
-            
-            # Calculate statistics
+
             subjects = list(set(lesson.subject for lesson in lessons))
             total_lessons = len(lessons)
-            
-            # Calculate average difficulty
-            avg_difficulty = sum(lesson.difficulty for lesson in lessons) / total_lessons
-            
-            # Get most used skills (from metadata)
+
+            all_difficulties = []
             skill_counts = {}
+
             for lesson in lessons:
-                if 'skills_used' in lesson.metadata:
-                    for skill in lesson.metadata['skills_used']:
-                        skill_counts[skill] = skill_counts.get(skill, 0) + 1
-            
+                for step in getattr(lesson, "steps", []):
+                    all_difficulties.append(step.difficulty)
+                    for skill in getattr(step, "skills", []):
+                        skill_counts[skill.name] = skill_counts.get(skill.name, 0) + 1
+
+            avg_difficulty = sum(all_difficulties) / len(all_difficulties) if all_difficulties else 0
             most_used_skills = sorted(skill_counts.items(), key=lambda x: x[1], reverse=True)[:5]
-            
+
             stats = {
                 'total_lessons': total_lessons,
                 'subjects': subjects,
-                'most_used_skills': [skill for skill, count in most_used_skills],
+                'most_used_skills': [skill for skill, _ in most_used_skills],
                 'average_difficulty': round(avg_difficulty, 2)
             }
-            
-            logger.info("Lesson statistics calculated", user_id=user_id, stats=stats)
-            
+
+            logger.info("Lesson statistics calculated", extra={"user_id": user_id, "stats": stats})
             return stats
-            
+
         except Exception as e:
-            logger.error("Error calculating lesson statistics", error=str(e), user_id=user_id)
+            logger.error("Error calculating lesson statistics", extra={"error": str(e), "user_id": user_id})
             return {
                 'total_lessons': 0,
                 'subjects': [],
@@ -213,5 +215,5 @@ class StorageService:
             }
 
 
-# Global instance
+# Singleton instance
 storage_service = StorageService()

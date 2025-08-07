@@ -1,0 +1,8 @@
+{
+  "Green": ["eliminate", "extract", "identify", "retrieve"],
+  "Blue": ["categorise", "compare", "connect", "rank", "sequence"],
+  "Yellow": ["amplify", "exemplify", "explain", "validate", "verify"],
+  "Orange": ["adjective", "adverbs", "conjunction", "prepositions", "target vocabulary", "verbs"],
+  "Red": ["combine", "complete", "designate", "elaborate", 
+  "generalise", "generate questions", "hypothesis", "imagine", "infer", "integrate", "judge", "new perspective", "summarize"]
+}

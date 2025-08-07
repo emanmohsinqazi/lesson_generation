@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 import uvicorn
-
+from app.services.lesson_pipeline import generate_enhanced_lesson_with_resources
 from app.config import settings
 from app.utils.logging import configure_logging, get_logger
 from app.utils.exceptions import (
@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
 # Import routers
-from app.api.routes import lesson, health
+from app.api.routes import lesson, health,resources,secure
 
 # Configure logging
 configure_logging()
@@ -115,7 +115,7 @@ async def rag_retrieval_exception_handler(request, exc):
         status_code=503,
         content={"error": "Context Retrieval Error", "message": "Failed to retrieve curriculum context."}
     )
-
+ 
 
 @app.exception_handler(DatabaseError)
 async def database_exception_handler(request, exc):
@@ -147,9 +147,10 @@ async def structural_learning_exception_handler(request, exc):
 # Include routers
 app.include_router(health.router)
 app.include_router(lesson.router)
+app.include_router(resources.router)
+app.include_router(secure.router)
 
 
-# Root endpoint
 @app.get("/")
 async def root():
     """Root endpoint with API information"""
@@ -162,12 +163,12 @@ async def root():
     }
 
 
-# Run the application (for development)
+
 if __name__ == "__main__":
     uvicorn.run(
         "app.main:app",
         host="0.0.0.0",
-        port=8000,
+        port=3000,
         reload=settings.debug,
         log_level=settings.log_level.lower()
     )

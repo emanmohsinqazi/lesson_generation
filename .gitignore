@@ -6,3 +6,6 @@ data/test_output/
 __pycache__/
 data/skill-cards
 **/.DS_Store
+venv
+app/secrets.py
+structured-learning.pem

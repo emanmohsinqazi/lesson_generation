@@ -5,7 +5,7 @@ from app.models.responses import LessonResponse, ErrorResponse
 from app.services.enhanced_lesson_service import enhanced_lesson_service
 from app.utils.exceptions import SkillSelectionError, LLMGenerationError, DatabaseError
 from app.utils.logging import get_logger
-
+from app.dependencies import get_current_user
 logger = get_logger(__name__)
 
 router = APIRouter(prefix="/lessons", tags=["enhanced-lessons"])

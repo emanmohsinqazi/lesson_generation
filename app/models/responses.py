@@ -4,6 +4,12 @@ from datetime import datetime
 from enum import Enum
 
 
+class HealthResponse(BaseModel):
+    status: str
+    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    version: str = "1.0.0"
+
+
 class SkillColor(str, Enum):
     GREEN = "Green"
     BLUE = "Blue"
@@ -16,7 +22,7 @@ class BlockType(str, Enum):
     MAP_IT = "MapIt"
     SAY_IT = "SayIt"
     BUILD_IT = "BuildIt"
-    PROMPT = "Prompt"  # Simple prompt instead of full scaffold
+    PROMPT = "Prompt"
 
 
 class SkillMetadata(BaseModel):
@@ -27,11 +33,21 @@ class SkillMetadata(BaseModel):
 
 
 class ResourceLink(BaseModel):
-    """Link to a supporting resource"""
-    type: str  # "pdf", "video", "image"
+    type: str  # "pdf", "video", "image", etc.
     name: str
     description: Optional[str] = None
     url: str
+
+
+class ScaffoldResource(BaseModel):
+    id: str
+    content: str
+    content_type: str
+    file_name: str
+    file_path: str
+    scaffold_type: str
+    skill_name: str
+    score: float
 
 
 class LessonBlock(BaseModel):
@@ -39,28 +55,23 @@ class LessonBlock(BaseModel):
     type: BlockType
     title: str
     description: str
-    steps: List[str]
+    step_definition: str
+
     skill: SkillMetadata
     supporting_question: str
-    complexity_level: str
-    complexity_display_name: str
-    media: Optional[List[str]] = []
-    sentence_starters: Optional[List[str]] = []
-    materials: Optional[List[str]] = []
-    target_words: Optional[List[str]] = []
-    criteria: Optional[List[str]] = []
-    resources: Optional[List[ResourceLink]] = []
-    
-    # Fields for prompt-type blocks
-    interaction_type: Optional[str] = None  # "think_pair_share", "whole_class", etc.
-    follow_up_questions: Optional[List[str]] = []
-    success_indicators: Optional[List[str]] = []
-    
 
-class HealthResponse(BaseModel):
-    status: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
-    version: str = "1.0.0"
+    complexity_level: str
+    complexity_level_description: Optional[str] = None
+
+    teacher_instructions: List[str]
+
+    time_allocated_minutes: int
+    time_rationale: Optional[str] = ""
+
+    media: Optional[List[str]] = []
+    difficulty: Optional[float] = None
+
+    step_no: Optional[int] = None  
 
 
 class LessonMetadata(BaseModel):
@@ -68,16 +79,27 @@ class LessonMetadata(BaseModel):
     cognitive_progression: List[str]
     estimated_duration: str
     difficulty_level: str
-    complexity_levels: Optional[List[str]] = []  # Make this field optional with a default empty list
+    scaffolding_summary: Optional[Dict[str, Any]] = None
+    time_breakdown: Optional[Dict[str, Any]] = None
+    adaptations_made: Optional[List[str]] = None
 
 
 class LessonResponse(BaseModel):
     lesson_id: str
+    lesson_title: str                   
+    lesson_no: int                      
     topic: str
     grade: str
     subject: str
     curriculum: str
+    program: str
     difficulty: float
+
     blocks: List[LessonBlock]
     metadata: LessonMetadata
+
+    learning_objective: Optional[str] = None
+    scaffolds: List[Dict[str, Any]] = []
+    scaffold_resources: Optional[List[ScaffoldResource]] = []
+    pd_resources: List[str] = []
     generated_at: datetime = Field(default_factory=datetime.utcnow)

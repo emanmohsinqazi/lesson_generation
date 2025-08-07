@@ -1,0 +1,85 @@
+name: Deploy FastAPI
+
+on:
+  push:
+    branches: [feature/new_deploy]  # Added main branch too
+ 
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup SSH
+      uses: webfactory/ssh-agent@v0.8.0
+      with:
+        ssh-private-key: ${{ secrets.SERVER_SSH_KEY }}
+    
+    - name: Add server to known hosts
+      run: ssh-keyscan -H ${{ secrets.SERVER_HOST }} >> ~/.ssh/known_hosts
+    
+    - name: Deploy to server
+      run: |
+        ssh ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} << 'EOF'
+          set -e
+          
+          # Navigate to app directory
+          cd deploy/ai-lesson-generation
+          
+          # Backup current version (recommended to keep this)
+          if [ -d ".git" ]; then
+            echo "Backing up current version..."
+            git stash push -m "backup-$(date +%Y%m%d-%H%M%S)" || true
+          fi
+          
+          # Get latest code with proper conflict resolution
+          echo "Fetching latest changes..."
+          # git fetch origin feature/new_deploy
+          git pull https://0mer-Ashraf-ML:${{ secrets.TOKEN }}@github.com/0mer-Ashraf-ML/ai-lesson-generation.git feature/new_deploy
+          
+          # Reset to match remote exactly (this will overwrite local changes)
+          echo "Resetting to remote branch..."
+          git reset --hard origin/feature/new_deploy
+          
+          # Activate conda environment
+          source ~/miniconda3/etc/profile.d/conda.sh  # or ~/anaconda3/etc/profile.d/conda.sh
+          conda activate structured-learning
+          
+          # Install/update dependencies only if requirements.txt changed
+          if git diff --name-only HEAD@{1} HEAD | grep -q "requirements.txt"; then
+            echo "requirements.txt has changed, installing dependencies..."
+            pip install -r requirements.txt
+          else
+            echo "requirements.txt unchanged, skipping dependency installation"
+          fi
+          
+          # Kill any existing FastAPI processes on port 3000
+          echo "Stopping existing FastAPI processes..."
+          pkill -f "uvicorn app.main:app" || true
+          sleep 2
+          
+          # Verify port is free
+          if lsof -Pi :3000 -sTCP:LISTEN -t >/dev/null ; then
+            echo "Port 3000 is still in use, force killing..."
+            lsof -ti:3000 | xargs kill -9 || true
+            sleep 2
+          fi
+          
+          # Start application with proper uvicorn command
+          echo "Starting FastAPI application..."
+          nohup uvicorn app.main:app --host 0.0.0.0 --port 3000 --reload > /dev/null 2>&1 &
+          
+          # Get the PID and save it
+          echo $! > app.pid
+          
+          # Wait for app to start
+          echo "Waiting for application to start..."
+          sleep 10
+          
+          echo "🎉 Deployment successful!"
+          echo "Application is running with PID: $(cat app.pid)"
+          echo "Last 5 lines of app log:"
+          # tail -5 app.log || true
+        EOF

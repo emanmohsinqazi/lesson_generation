@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import List, Optional
 from enum import Enum
 
@@ -10,67 +10,106 @@ class BlockType(str, Enum):
 
 
 class LessonRequest(BaseModel):
+    user_id: str = Field(..., description="ID of the user making the request")
+    organization_id: Optional[str] = Field(
+        default=None, description="Optional organization ID if applicable"
+    )
     grade: str = Field(..., description="Grade level (e.g., 'Year 4', 'Grade 5')")
     curriculum: str = Field(..., description="Curriculum standard (e.g., 'UK KS2', 'NGSS')")
+    program: str = Field(..., description="Program within curriculum (e.g., 'PYP', 'IGCSE')")  
     subject: str = Field(..., description="Subject area (e.g., 'Science', 'Mathematics')")
     topic: str = Field(..., description="Specific topic for the lesson")
+    learning_objective: Optional[str] = Field(
+        default=None, description="Optional learning objective to align with"
+    )  
+
     difficulty: float = Field(
-        default=0.5, 
-        ge=0.0, 
-        le=1.0, 
+        default=0.5,
+        ge=0.0,
+        le=1.0,
         description="Difficulty level from 0.0 (easy) to 1.0 (hard)"
     )
+
     step_count: int = Field(
-        default=3, 
-        ge=1, 
-        le=10, 
+        default=3,
+        ge=1,
+        le=10,
         description="Number of blocks to generate"
     )
+
     preferred_blocks: Optional[List[BlockType]] = Field(
         default=None,
-        description="Optional preference for block types"
+        description="Optional preference for block types, e.g., ['MapIt', 'SayIt']"
     )
-    
-    # NEW: Time-aware planning fields
+
     available_time_minutes: Optional[int] = Field(
-        default=None,
+        default=45,
         ge=10,
         le=120,
-        description="Available lesson time in minutes (affects complexity and scaffolding decisions)"
+        description="Available lesson time in minutes"
     )
-    prefer_variety: bool = Field(
-        default=True,
-        description="Whether to prioritize variety over time efficiency"
+
+    lesson_generation_count: int = Field(
+        default=1,
+        ge=1,
+        le=5,
+        description="How many lessons to generate (max 5)"
     )
-    time_flexibility: str = Field(
-        default="moderate",
-        description="How flexible the timing is: 'strict', 'moderate', or 'flexible'"
-    )
-    
-    @validator('time_flexibility')
-    def validate_time_flexibility(cls, v):
-        if v not in ['strict', 'moderate', 'flexible']:
-            raise ValueError('time_flexibility must be "strict", "moderate", or "flexible"')
+
+    complexity_mode: Optional[str] = "automatic"
+
+    step_difficulties: Optional[List[List[float]]] = None
+
+    @field_validator("topic")
+    def topic_not_numeric(cls, v):
+        if v.strip().isdigit():
+            raise ValueError("Topic must not be a number only.")
         return v
-    
-    @validator('available_time_minutes')
-    def validate_time_vs_steps(cls, v, values):
-        if v is not None and 'step_count' in values:
-            min_time_needed = values['step_count'] * 5  # Minimum 5 minutes per step
+
+    @field_validator("subject")
+    def subject_not_numeric(cls, v):
+        if v.strip().isdigit():
+            raise ValueError("Subject must not be a number only.")
+        return v
+
+    @field_validator("program")
+    def program_not_empty(cls, v):
+        if not v.strip():
+            raise ValueError("Program must not be empty.")
+        return v
+
+    @field_validator("available_time_minutes")
+    def validate_time_vs_steps(cls, v, info):
+        step_count = info.data.get("step_count")
+        if v is not None and step_count:
+            min_time_needed = step_count * 5
             if v < min_time_needed:
-                raise ValueError(f'Available time ({v} min) is too short for {values["step_count"]} steps. Minimum needed: {min_time_needed} min')
+                raise ValueError(
+                    f"Available time ({v} min) is too short for {step_count} steps. "
+                    f"Minimum needed: {min_time_needed} min."
+                )
         return v
 
+    @model_validator(mode="after")
+    def validate_manual_mode_step_difficulties(self):
+        if self.complexity_mode == "manual":
+            if not self.step_difficulties:
+                raise ValueError("In 'manual' mode, step_difficulties must be provided.")
+            if len(self.step_difficulties) != self.lesson_generation_count:
+                raise ValueError(
+                    f"step_difficulties must match lesson_generation_count ({self.lesson_generation_count})."
+                )
+            for idx, sd in enumerate(self.step_difficulties):
+                if len(sd) != self.step_count:
+                    raise ValueError(
+                        f"For lesson {idx+1}, step_difficulties length must equal step_count ({self.step_count})."
+                    )
+        return self
 
-class SequenceRequest(BaseModel):
-    """Request for generating a sequence of related lessons"""
-    base_request: LessonRequest
-    sequence_length: int = Field(ge=2, le=10, description="Number of lessons in sequence")
-    sequence_focus: str = Field(
-        default="progression",
-        description="Focus of sequence: 'progression', 'variety', or 'depth'"
-    )
-    cross_lesson_variety: bool = Field(
-        default=True,
-        description="Ensure variety across lessons in the sequence"
-    )
+    @model_validator(mode="after")
+    def validate_auto_mode_no_difficulty(self):
+        if self.complexity_mode != "manual" and self.difficulty != 0.5:
+            raise ValueError(
+                "In automatic mode, you should not supply a custom difficulty. It will be generated."
+            )
+        return self
