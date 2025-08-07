@@ -161,7 +161,8 @@ async def root():
         "environment": settings.environment,
         "docs_url": "/docs" if settings.debug else "Contact administrator for documentation"
     }
-
+# Run the application
+# CI/CD will handle this, but for local testing:
 
 
 if __name__ == "__main__":
