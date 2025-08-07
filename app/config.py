@@ -10,7 +10,6 @@ class Settings(BaseSettings):
 
     # === OpenAI ===
     openai_api_key: str = Field(alias="OPENAI_API_KEY")
-    gemini_api_key: str = Field(alias="GEMINI_API_KEY")
     # === Pinecone ===
     pinecone_api_key: str = Field(alias="PINECONE_API_KEY")
     pinecone_environment: str = Field(alias="PINECONE_ENVIRONMENT")

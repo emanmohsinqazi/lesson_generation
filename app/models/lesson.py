@@ -50,7 +50,7 @@ class Lesson(BaseModel):
     subject: str
     curriculum: str
     available_time_minutes: int
-    organization_id: str
+    organization_id: Optional[str] = None
     program: Optional[str]
     learning_objective: Optional[str]
     topic: Optional[str]

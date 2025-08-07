@@ -28,6 +28,7 @@ class StorageService:
             return response.data
 
         existing = await run_in_threadpool(_check_existing)
+        print(existing)
         return Lesson(**existing[0]) if existing else None
 
     async def save_lesson(self, lesson: Lesson) -> UUID:
