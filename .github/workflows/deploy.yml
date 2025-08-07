@@ -44,12 +44,13 @@ jobs:
           fi
 
           # Kill the old FastAPI app process (if any)
-            echo "Ensuring port 8000 is Free."
-            pid=$(pgrep -f 'uvicorn app.main:app)
-            if [ -n "$pid" ]; then
-              echo "Killing old FastAPI process (PID: $pid)"
-              kill -9 $pid
-            fi
+          echo "Ensuring port 8000 is Free."
+          pid=$(pgrep -f 'uvicorn app.main:app)
+          echo "Ensuring port 8000 is Free."
+          if [ -n "$pid" ]; then
+            echo "Killing old FastAPI process (PID: $pid)"
+            kill -9 $pid
+          fi
           
           # Start application with proper uvicorn command
           echo "Starting FastAPI application..."
