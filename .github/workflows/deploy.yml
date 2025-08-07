@@ -37,7 +37,8 @@ jobs:
           # Get latest code with proper conflict resolution
           echo "Fetching latest changes..."
           # git fetch origin feature/new_deploy
-          git pull https://0mer-Ashraf-ML:${{ secrets.TOKEN }}@github.com/0mer-Ashraf-ML/ai-lesson-generation.git
+          # git pull https://0mer-Ashraf-ML:${{ secrets.TOKEN }}@github.com/0mer-Ashraf-ML/ai-lesson-generation.git
+          git pull
           
           # Reset to match remote exactly (this will overwrite local changes)
           echo "Resetting to remote branch..."
