@@ -44,15 +44,33 @@ jobs:
           fi
 
           # Kill the old FastAPI app process (if any)
-          echo "Ensuring port 8000 is Free."
-          pid=$(pgrep -f 'uvicorn app.main:app --host 0.0.0.0 --port 8000')
-          echo "pid: $pid"
-          if [ -n "$pid" ]; then
+          echo "Ensuring port 8000 is free..."
+          pid=$(pgrep -f 'uvicorn app.main:app --host 0.0.0.0 --port 8000' || true)
+          echo "Found PID: $pid"
+          if [ -n "$pid" ] && [ "$pid" != "" ]; then
             echo "Killing old FastAPI process (PID: $pid)"
             kill -9 $pid
+            sleep 2
+          else
+            echo "No existing FastAPI process found"
+          fi
+          
+          # Verify port is actually free
+          if lsof -Pi :8000 -sTCP:LISTEN -t >/dev/null 2>&1; then
+            echo "Warning: Port 8000 still in use, attempting to free it..."
+            lsof -ti:8000 | xargs kill -9 || true
+            sleep 2
           fi
           
           # Start application with proper uvicorn command
           echo "Starting FastAPI application..."
           nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload > /dev/null 2>&1 &
+          
+          # Verify the application started
+          sleep 3
+          if curl -f http://localhost:8000/health >/dev/null 2>&1; then
+            echo "FastAPI application started successfully"
+          else
+            echo "Warning: FastAPI application may not have started properly"
+          fi
         EOF
