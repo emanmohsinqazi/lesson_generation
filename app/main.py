@@ -157,7 +157,7 @@ async def root():
     return {
         "name": "Structural Learning AI API",
         "version": "1.0.0",
-        "description": "AI-powered lesson planning using the Structural Learning Framework. Testing with new deployment.",
+        "description": "AI-powered lesson planning using the Structural Learning Framework. CI/CD enabled.",
         "environment": settings.environment,
         "docs_url": "/docs" if settings.debug else "Contact administrator for documentation"
     }
