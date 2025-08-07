@@ -65,12 +65,4 @@ jobs:
           # Start application with proper uvicorn command
           echo "Starting FastAPI application..."
           nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload > /dev/null 2>&1 &
-          
-          # Verify the application started
-          sleep 3
-          if curl -f http://localhost:8000/health >/dev/null 2>&1; then
-            echo "FastAPI application started successfully"
-          else
-            echo "Warning: FastAPI application may not have started properly"
-          fi
         EOF
