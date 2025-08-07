@@ -69,7 +69,7 @@ jobs:
           
           # Start application with proper uvicorn command
           echo "Starting FastAPI application..."
-          nohup uvicorn app.main:app --host 0.0.0.0 --port 3000 --reload > app.log 2>&1 &
+          nohup uvicorn app.main:app --host 0.0.0.0 --port 3000 --reload > /dev/null 2>&1 &
           
           # Get the PID and save it
           echo $! > app.pid
@@ -81,6 +81,5 @@ jobs:
           echo "🎉 Deployment successful!"
           echo "Application is running with PID: $(cat app.pid)"
           echo "Last 5 lines of app log:"
-          tail -5 app.log || true
-        EOF
+          # tail -5 app.log || true
         EOF
