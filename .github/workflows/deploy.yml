@@ -42,13 +42,9 @@ jobs:
           else
             echo "requirements.txt unchanged, skipping dependency installation"
           fi
-          
-          # # Ensure port 8000 is Free.
-          # echo "Ensuring port 8000 is not free..."
-          # sudo kill $(pgrep -f '8000')
-          # echo "Port 8000 is Free."
 
           # Kill the old FastAPI app process (if any)
+            echo "Ensuring port 8000 is Free."
             pid=$(pgrep -f 'uvicorn app.main:app --host 0.0.0.0 --port 8000')
             if [ -n "$pid" ]; then
               echo "Killing old FastAPI process (PID: $pid)"
