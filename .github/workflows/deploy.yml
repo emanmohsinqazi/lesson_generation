@@ -43,12 +43,12 @@ jobs:
             echo "requirements.txt unchanged, skipping dependency installation"
           fi
           
-          # Ensure port 3000 is Free.
-          sudo kill $(pgrep -f '3000')
-          echo "Port 3000 is Free."
+          # Ensure port 8000 is Free.
+          sudo kill $(pgrep -f '8000')
+          echo "Port 8000 is Free."
 
           # # Kill the old FastAPI app process (if any)
-          #   pid=$(pgrep -f 'uvicorn app.main:app --host 0.0.0.0 --port 3000')
+          #   pid=$(pgrep -f 'uvicorn app.main:app --host 0.0.0.0 --port 8000')
           #   if [ -n "$pid" ]; then
           #     echo "Killing old FastAPI process (PID: $pid)"
           #     kill -9 $pid
@@ -56,5 +56,5 @@ jobs:
           
           # Start application with proper uvicorn command
           echo "Starting FastAPI application..."
-          nohup uvicorn app.main:app --host 0.0.0.0 --port 3000 --reload > /dev/null 2>&1 &
+          nohup uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload > /dev/null 2>&1 &
         EOF
