@@ -2,7 +2,7 @@ name: Deploy FastAPI
 
 on:
   push:
-    branches: [feature/new_deploy]  # Added main branch too
+    branches: [main]  # Added main branch too
  
 jobs:
   deploy:
@@ -37,7 +37,7 @@ jobs:
           # Get latest code with proper conflict resolution
           echo "Fetching latest changes..."
           # git fetch origin feature/new_deploy
-          git pull https://0mer-Ashraf-ML:${{ secrets.TOKEN }}@github.com/0mer-Ashraf-ML/ai-lesson-generation.git feature/new_deploy
+          git pull https://0mer-Ashraf-ML:${{ secrets.TOKEN }}@github.com/0mer-Ashraf-ML/ai-lesson-generation.git main
           
           # Reset to match remote exactly (this will overwrite local changes)
           echo "Resetting to remote branch..."
