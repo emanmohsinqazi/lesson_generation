@@ -1,14 +1,16 @@
 from typing import List, Optional
 from pydantic import BaseModel, field_validator
 from uuid import UUID
-
+from pydantic import  Field
 class Skill(BaseModel):
     name: str
     color: str
     icon_url: Optional[str]
-    pd_resources: Optional[str]
     category: Optional[str]
-
+    pd_resources: Optional[List[str]] = Field(default_factory=list)
+    pd_resources_pdfs: Optional[List[str]] = Field(default_factory=list)
+    pd_resources_with_scores: Optional[List[dict]] = Field(default_factory=list)
+    pd_resources_pdfs_with_scores: Optional[List[dict]] = Field(default_factory=list)
 class SkillMetadata(BaseModel):
     supporting_question: str
     media: List[str]

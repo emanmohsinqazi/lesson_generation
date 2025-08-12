@@ -30,6 +30,11 @@ class SkillMetadata(BaseModel):
     color: SkillColor
     icon_url: str
     category: str
+    pd_resources: Optional[List[str]] = Field(default_factory=list)
+    pd_resources_pdfs: Optional[List[str]] = Field(default_factory=list)
+    pd_resources_with_scores: Optional[List[Dict[str, Any]]] = Field(default_factory=list)
+    pd_resources_pdfs_with_scores: Optional[List[Dict[str, Any]]] = Field(default_factory=list)
+
 
 
 class ResourceLink(BaseModel):
@@ -37,6 +42,11 @@ class ResourceLink(BaseModel):
     name: str
     description: Optional[str] = None
     url: str
+
+
+class LessonKeyword(BaseModel):
+    keyword: str
+    definition: str
 
 
 class ScaffoldResource(BaseModel):
@@ -56,21 +66,15 @@ class LessonBlock(BaseModel):
     title: str
     description: str
     step_definition: str
-
     skill: SkillMetadata
     supporting_question: str
-
     complexity_level: str
     complexity_level_description: Optional[str] = None
-
     teacher_instructions: List[str]
-
     time_allocated_minutes: int
     time_rationale: Optional[str] = ""
-
     media: Optional[List[str]] = []
     difficulty: Optional[float] = None
-
     step_no: Optional[int] = None  
 
 
@@ -86,20 +90,22 @@ class LessonMetadata(BaseModel):
 
 class LessonResponse(BaseModel):
     lesson_id: str
-    lesson_title: str                   
-    lesson_no: int                      
+    lesson_title: str
+    lesson_no: int
     topic: str
+    user_id: str
     grade: str
     subject: str
-    curriculum: str
+    organization_id: Optional[str]
+    curriculum: Optional[str]
+    available_time_minutes: Optional[int]
     program: str
-    difficulty: float
-
-    blocks: List[LessonBlock]
-    metadata: LessonMetadata
-
-    learning_objective: Optional[str] = None
-    scaffolds: List[Dict[str, Any]] = []
-    scaffold_resources: Optional[List[ScaffoldResource]] = []
-    pd_resources: List[str] = []
+    learning_objective: Optional[str]
+    lesson_generation_count: int
+    steps: List[dict]
+    pd_resources: Optional[List[str]] = []
+    pd_resources_pdfs: Optional[List[str]] = []
+    pd_resources_with_scores: Optional[List[dict]] = []
+    pd_resources_pdfs_with_scores: Optional[List[dict]] = []
+    keywords: Optional[List[dict]] = []
     generated_at: datetime = Field(default_factory=datetime.utcnow)
