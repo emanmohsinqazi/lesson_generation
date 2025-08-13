@@ -20,6 +20,7 @@ S3_BUCKET = "structured-learning"
 
 SKILL_CARDS_FOLDER = "skill-cards"
 PD_RESOURCE_PREFIX = "pd_resources"
+PD_PDFS_PREFIX = "pd_pdfs"
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 s3 = boto3.client(
     's3',
@@ -60,35 +61,46 @@ def get_skill_card_url(skill_color, skill_name):
 
     # Return public S3 URL
     return f"https://{S3_BUCKET}.s3.amazonaws.com/{key}"
-
-def get_pd_resource_url(topic: str, subject: str) -> str:
+def get_pd_resource_url(topic: str, subject: str) -> dict:
+    """
+    Fetch the most relevant image (JPG/PNG) and PDF from separate Pinecone indexes
+    based on the description in metadata.
+    Images go to 'pd_resources', PDFs go to 'pd_resources_pdfs'.
+    Each also has a corresponding _with_scores list containing dicts with url & score.
+    """
     query = f"{topic.strip()} {subject.strip()}"
+
+    pd_resources = []           # URLs only (for Lesson model)
+    pd_resources_pdfs = []      # URLs only (for Lesson model)
+    pd_resources_with_scores = []      # URL + score
+    pd_resources_pdfs_with_scores = [] # URL + score
 
     try:
         print("[INFO] Getting OpenAI embedding for query...")
-        response = client.embeddings.create(
+        embedding_response = client.embeddings.create(
             model="text-embedding-3-small",
             input=[query]
         )
-        query_embedding = response.data[0].embedding
+        query_embedding = embedding_response.data[0].embedding
 
-        pinecone_response = index.query(
+        # Pinecone indexes
+        image_index = pc.Index("image-descriptions-index")
+        pdf_index = pc.Index("professional-development-pdfs")
+
+        # --- Query Images Index ---
+        image_matches = image_index.query(
             vector=query_embedding,
-            top_k=1,
+            top_k=1,  # most relevant only
             include_metadata=True
-        )
+        ).get("matches", [])
 
-        matches = pinecone_response.get("matches", [])
-        if not matches:
-            print("[INFO] No matches found in Pinecone.")
-            return ""
+        # --- Query PDFs Index ---
+        pdf_matches = pdf_index.query(
+            vector=query_embedding,
+            top_k=1,  # most relevant only
+            include_metadata=True
+        ).get("matches", [])
 
-        filename = matches[0].metadata.get("filename")
-        if not filename:
-            print("[WARN] Match found but no filename in metadata.")
-            return ""
-
-        key = f"{PD_RESOURCE_PREFIX}/{filename}"
         s3 = boto3.client(
             "s3",
             region_name=AWS_REGION,
@@ -96,17 +108,63 @@ def get_pd_resource_url(topic: str, subject: str) -> str:
             aws_secret_access_key=AWS_SECRET_ACCESS_KEY
         )
 
-        try:
-            s3.head_object(Bucket=S3_BUCKET, Key=key)
-        except ClientError as e:
-            if e.response["Error"]["Code"] == "404":
-                raise FileNotFoundError(f"PD resource not found in S3: {key}")
-            else:
-                raise
+        # --- Handle Most Relevant Image ---
+        if image_matches:
+            best_image = image_matches[0]
+            filename = (best_image.metadata.get("filename") or "").strip()
+            description = best_image.metadata.get("description", "")
+            score = best_image.get("score", None)
+            print(f"[INFO] Best Image Match: {filename} (score={score}) — {description}")
 
-        
-        return f"https://{S3_BUCKET}.s3.amazonaws.com/{key}"
+            if filename.lower().endswith((".jpg", ".jpeg", ".png")):
+                key = f"pd_resources/{filename}"
+                try:
+                    s3.head_object(Bucket=S3_BUCKET, Key=key)
+                    url = f"https://{S3_BUCKET}.s3.amazonaws.com/{key}"
+                    pd_resources.append(url)
+                    pd_resources_with_scores.append({"url": url, "score": score})
+                except ClientError as e:
+                    if e.response["Error"]["Code"] == "404":
+                        print(f"[WARN] Image not found in S3: {key}")
+                    else:
+                        raise
+
+        # --- Handle Most Relevant PDF ---
+        if pdf_matches:
+            best_pdf = pdf_matches[0]
+            filename = (best_pdf.metadata.get("filename") or "").strip()
+            description = best_pdf.metadata.get("description", "")
+            score = best_pdf.get("score", None)
+            print(f"[INFO] Best PDF Match: {filename} (score={score}) — {description}")
+
+            if filename.lower().endswith(".pdf"):
+                key = f"pd_pdfs/{filename}"
+                try:
+                    s3.head_object(Bucket=S3_BUCKET, Key=key)
+                    url = f"https://{S3_BUCKET}.s3.amazonaws.com/{key}"
+                    pd_resources_pdfs.append(url)
+                    pd_resources_pdfs_with_scores.append({"url": url, "score": score})
+                except ClientError as e:
+                    if e.response["Error"]["Code"] == "404":
+                        print(f"[WARN] PDF not found in S3: {key}")
+                    else:
+                        raise
+
+        return {
+            # URLs only — safe for Lesson model
+            "pd_resources": pd_resources,
+            "pd_resources_pdfs": pd_resources_pdfs,
+
+            # Detailed versions — include score for API usage
+            "pd_resources_with_scores": pd_resources_with_scores,
+            "pd_resources_pdfs_with_scores": pd_resources_pdfs_with_scores
+        }
 
     except Exception as e:
-        print(f"[ERROR] Error retrieving PD resource: {e}")
-        return ""
+        print(f"[ERROR] Error retrieving PD resources: {e}")
+        return {
+            "pd_resources": [],
+            "pd_resources_pdfs": [],
+            "pd_resources_with_scores": [],
+            "pd_resources_pdfs_with_scores": []
+        }

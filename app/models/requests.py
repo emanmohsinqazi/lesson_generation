@@ -10,9 +10,8 @@ class BlockType(str, Enum):
 
 
 class LessonRequest(BaseModel):
-    user_id: str = Field(..., description="ID of the user making the request")
-    organization_id: Optional[str] = Field(
-        default=None, description="Optional organization ID if applicable"
+    organization_id: str = Field(
+         description="Optional organization ID if applicable"
     )
     grade: str = Field(..., description="Grade level (e.g., 'Year 4', 'Grade 5')")
     curriculum: str = Field(..., description="Curriculum standard (e.g., 'UK KS2', 'NGSS')")

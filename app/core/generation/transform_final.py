@@ -8,7 +8,6 @@ from app.core.generation.enrich_steps import enrich_steps
 from app.core.generation.build_enhanced_lecture import enhance_lesson_with_teacher_instructions
 from app.core.generation.get_resources_url  import get_skill_card_url
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -57,17 +56,17 @@ def _as_single_sentence(maybe_list_or_str) -> str:
 
 def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> dict:
     from uuid import uuid4
+    import random
+    from datetime import datetime
 
     blocks = []
     steps = []
     total_estimated_time = 0
 
-    
     step_difficulties = request.get("step_difficulties") or [
         round(random.uniform(0.3, 0.9), 2) for _ in llm_output.get("lesson_plan", [])
     ]
 
-    
     lesson_title = llm_output.get("lesson_title") or f"Lesson on {request.get('topic', 'Untitled Topic')}"
     lesson_no = request.get("lesson_no", 1)
 
@@ -85,11 +84,9 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
             else round(random.uniform(0.3, 0.9), 2)
         )
 
-       
         step_definition_str = _as_single_sentence(step.get("step_definition", ""))
         teacher_instructions_list = _as_string_list(step.get("teacher_instructions"))
 
-        
         block_payload = {
             "id": f"step_{i}",
             "type": step.get("block_type", "SayIt"),
@@ -108,16 +105,19 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
             "teacher_instructions": teacher_instructions_list,
             "time_allocated_minutes": time_minutes,
             "time_rationale": step.get("time_rationale", ""),
-            "media": [],
+            "media": step.get("media", []),
             "difficulty": difficulty,
-            "step_no": i,  
+            "step_no": i,
+            "pd_resources": step.get("pd_resources") or [],
+            "pd_resources_pdfs": step.get("pd_resources_pdfs") or [],
+            "keywords": step.get("keywords") or [] 
         }
         blocks.append(block_payload)
 
         steps.append({
             "title": step.get("title", f"Step {i}"),
             "description": step.get("description", ""),
-            "step_definitions": step_definition_str,  
+            "step_definition": step_definition_str,
             "difficulty": difficulty,
             "type": step.get("block_type", "SayIt"),
             "complexity_level": step.get("complexity_level", "Getting Started"),
@@ -129,13 +129,13 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
                 "name": skill_name,
                 "color": color,
                 "icon_url": icon_url,
-                "pd_resources": step.get("pd_resources", None),
                 "category": step.get("category", "General"),
             }],
             "skill_metadata": [{
                 "supporting_question": step.get("supporting_question", "Why is this step important?"),
                 "media": step.get("media", [])
-            }]
+            }],
+            "keywords": step.get("keywords") or []  
         })
 
     skills_used = list({
@@ -163,7 +163,6 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
         "scaffolds": [],
         "scaffold_resources": [],
         "steps": steps,
-       
         "lesson_title": lesson_title,
         "lesson_no": lesson_no,
     }

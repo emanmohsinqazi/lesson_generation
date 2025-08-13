@@ -40,7 +40,7 @@ Return ONLY the title text, nothing else.
 """.strip()
 
         resp = client.chat.completions.create(
-            model="gpt-4o",
+            model="gpt-4.1-mini",
             messages=[
                 {
                     "role": "system",
@@ -62,10 +62,6 @@ Return ONLY the title text, nothing else.
 def _normalize_initial_to_steps(initial: Dict[str, Any]) -> List[Dict[str, Any]]:
     """
     Make sure we always have a list of steps with (step, color, skill, block/type).
-    Accepts either:
-      - initial["steps"] [{step, color, skill, block?}]
-      - initial["lesson_plan"] [{color, skill, block_type?, ...}]
-    Returns a normalized list and also writes back initial["steps"] for later code.
     """
     if isinstance(initial, str):
         try:
@@ -74,7 +70,6 @@ def _normalize_initial_to_steps(initial: Dict[str, Any]) -> List[Dict[str, Any]]
             raise ValueError("Initial LLM output was a string but not valid JSON.")
 
     if isinstance(initial.get("steps"), list) and initial["steps"]:
-        
         normalized = []
         for i, s in enumerate(initial["steps"]):
             normalized.append({
@@ -87,7 +82,6 @@ def _normalize_initial_to_steps(initial: Dict[str, Any]) -> List[Dict[str, Any]]
         initial["steps"] = normalized
         return normalized
 
-    
     lp = initial.get("lesson_plan")
     if isinstance(lp, list) and lp:
         normalized = []
@@ -107,38 +101,30 @@ def _normalize_initial_to_steps(initial: Dict[str, Any]) -> List[Dict[str, Any]]
 
 def _normalize_enhanced_to_lesson_plan(enhanced: Dict[str, Any]) -> List[Dict[str, Any]]:
     """
-    The 'enhance' stage typically returns {"lesson_plan": [...]}. Sometimes
-    teams rewire it. This function guarantees we end with enhanced['lesson_plan'].
-    Also converts each step_definition to a single string.
+    Guarantee we end with enhanced['lesson_plan'] and convert step_definition to a string.
     """
-    
     src_steps = None
     if isinstance(enhanced.get("lesson_plan"), list) and enhanced["lesson_plan"]:
         src_steps = enhanced["lesson_plan"]
     elif isinstance(enhanced.get("steps"), list) and enhanced["steps"]:
         src_steps = enhanced["steps"]
     else:
-        
         raise ValueError("Enhanced output did not include 'lesson_plan' or 'steps'.")
 
-    
     normalized_lp: List[Dict[str, Any]] = []
     for s in src_steps:
         sd = s.get("step_definition", "")
         if isinstance(sd, list):
-            
             sd_str = " ".join(str(x) for x in sd).strip()
         else:
             sd_str = str(sd).strip()
 
         normalized_lp.append({
             **s,
-            "step_definition": sd_str,  
-            
+            "step_definition": sd_str,
             "block_type": s.get("block_type") or s.get("block") or "SayIt",
         })
 
-    
     enhanced["lesson_plan"] = normalized_lp
     enhanced["steps"] = normalized_lp
 
@@ -162,14 +148,15 @@ async def generate_lesson_plan(
       1) Base lesson
       2) Enrich skills
       3) Enhance with descriptions/instructions
-      4) Normalize step_definition to single string
+      4) Normalize step_definition
       5) Generate unique lesson_title
+      6) Ensure keywords always present
     """
     try:
         if preferred_blocks is None:
             preferred_blocks = ["SayIt", "MapIt"]
 
-        
+        # 1. Initial lesson
         initial = generate_initial_lesson(
             topic=topic,
             subject=subject,
@@ -183,26 +170,18 @@ async def generate_lesson_plan(
             learning_objective=learning_objective
         )
 
-        
         initial_steps = _normalize_initial_to_steps(initial)
-
-        
         skill_color_list = [
             {"step": s.get("step"), "skill": s.get("skill"), "color": s.get("color")}
             for s in initial_steps
         ]
         enrichment = enrich_steps(skill_color_list)
 
-        
         enhanced = enhance_lesson_with_teacher_instructions(initial, enrichment)
-
-        
         final_steps = _normalize_enhanced_to_lesson_plan(enhanced)
-
-        
         enhanced["lesson_title"] = generate_unique_lesson_title(topic, subject, grade, final_steps)
-
-        
+        if "keywords" not in enhanced or not isinstance(enhanced["keywords"], list):
+            enhanced["keywords"] = []
         enhanced["generation_info"] = {
             "generation_id": str(uuid.uuid4()),
             "model_used": "gpt-4o",
@@ -221,8 +200,6 @@ async def generate_lesson_plan(
             "lesson_count": 1,
             "step_count": len(initial_steps),
         }
-
-        
         enhanced.setdefault("topic", topic)
         enhanced.setdefault("subject", subject)
         enhanced.setdefault("grade", grade)
