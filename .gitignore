@@ -8,3 +8,5 @@ data/skill-cards
 **/.DS_Store
 venv
 app/secrets.py
+*pdf
+*json
