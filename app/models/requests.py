@@ -10,7 +10,6 @@ class BlockType(str, Enum):
 
 
 class LessonRequest(BaseModel):
-    user_id: str = Field(..., description="ID of the user making the request")
     organization_id: str = Field(
          description="Optional organization ID if applicable"
     )

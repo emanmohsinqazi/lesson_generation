@@ -115,7 +115,7 @@ async def rag_retrieval_exception_handler(request, exc):
         status_code=503,
         content={"error": "Context Retrieval Error", "message": "Failed to retrieve curriculum context."}
     )
-
+ 
 
 @app.exception_handler(DatabaseError)
 async def database_exception_handler(request, exc):
@@ -157,18 +157,19 @@ async def root():
     return {
         "name": "Structural Learning AI API",
         "version": "1.0.0",
-        "description": "AI-powered lesson planning using the Structural Learning Framework",
+        "description": "AI-powered lesson planning using the Structural Learning Framework. Deployment Testing ...",
         "environment": settings.environment,
         "docs_url": "/docs" if settings.debug else "Contact administrator for documentation"
     }
+# Run the application
+# CI/CD will handle this, but for local testing:
+ 
 
-
-
-if __name__ == "__main__":
-    uvicorn.run(
-        "app.main:app",
-        host="0.0.0.0",
-        port=8000,
-        reload=settings.debug,
-        log_level=settings.log_level.lower()
-    )
+# if __name__ == "__main__":
+#     uvicorn.run(
+#         "app.main:app",
+#         host="0.0.0.0",
+#         port=3000,
+#         reload=settings.debug,
+#         log_level=settings.log_level.lower()
+#     )

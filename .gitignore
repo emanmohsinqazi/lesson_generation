@@ -10,3 +10,4 @@ venv
 app/secrets.py
 *pdf
 *json
+structured-learning.pem

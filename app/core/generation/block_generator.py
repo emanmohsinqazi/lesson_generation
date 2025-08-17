@@ -43,8 +43,8 @@ class BlockGenerator:
 
             
             scaffold_resources = await scaffold_retriever.retrieve_scaffold_resources(
-                scaffold_type=skill.block_type,
-                skill_name=skill.name,
+                scaffold_type=verified_skill.block_type,
+                skill_name=verified_skill.name,
                 topic=context.topic,
                 top_k=2
             )
@@ -58,7 +58,7 @@ class BlockGenerator:
                 rag_context += resource_hints
 
             prompt = self.prompt_builder.build_block_prompt(
-                skill=skill,
+                skill=verified_skill,
                 context=context,
                 rag_context=rag_context
             )

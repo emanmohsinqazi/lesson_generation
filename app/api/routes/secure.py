@@ -5,7 +5,6 @@ from app.utils.supabase_auth import sign_in_with_password
 from app.utils.verify_jwt import verify_supabase_jwt
 from jose import jwt, JWTError, ExpiredSignatureError
 from app.config import settings
-from app.secrets import EMAIL, PASSWORD  
 
 router = APIRouter()
 
@@ -18,7 +17,7 @@ async def login(email: str, password: str):
         print(f" JWT Token: {access_token}")
 
         return JSONResponse(content={
-            "message": "Login successful",
+            "message": "User logged in successfully",
             "access_token": access_token
         })
 
