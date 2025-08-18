@@ -14,10 +14,13 @@ from app.core.generation.transformer import transform_llm_output_to_lesson_respo
 from app.services.storage_service import storage_service
 from app.models.lesson import Lesson
 from app.core.generation.manual_call import generate_manual_lesson_plan
-from app.core.generation.get_resources_url import get_pd_resource_url
+from app.core.generation.get_resources_url import get_pd_resource_url, get_pd_resource_url_with_learning_objective
+from app.core.generation.learning_objective_generator import generate_learning_objective
 
 router = APIRouter(prefix="/lessons", tags=["lessons"])
 logger = get_logger(__name__)
+
+
 async def _save_adaptive_lesson_plan(
     lesson_id: str,
     request: LessonRequest,
@@ -35,6 +38,7 @@ async def _save_adaptive_lesson_plan(
     pd_resources_pdfs_with_scores: Optional[List[dict]] = None,
     keywords: Optional[List[dict]] = None
 ):
+    """Save lesson plan to storage with proper data cleaning"""
     for i, step in enumerate(steps):
         step["step_order"] = i + 1
         ti = step.get("teacher_instructions", [])
@@ -49,16 +53,19 @@ async def _save_adaptive_lesson_plan(
             skill.pop("pd_resources_score", None)
             skill.pop("pd_resources_pdfs_score", None)
             skill.pop("step_definitions", None)
+    
     pd_resources = pd_resources or []
     pd_resources_pdfs = pd_resources_pdfs or []
     pd_resources_with_scores = pd_resources_with_scores or []
     pd_resources_pdfs_with_scores = pd_resources_pdfs_with_scores or []
+    
     safe_keywords = []
     if keywords:
         for kw in keywords:
             word = kw.get("word") or ""
             definition = kw.get("definition") or ""
             safe_keywords.append({"word": word, "definition": definition})
+    
     lesson = Lesson(
         lesson_id=lesson_id,
         user_id=user_id,
@@ -84,11 +91,13 @@ async def _save_adaptive_lesson_plan(
     await storage_service.save_lesson(lesson)
     logger.info(f"Saved lesson {lesson_title} with {len(safe_keywords)} keywords")
 
+
 @router.post("/generatePlan", response_model=List[LessonResponse])
 async def generate_lesson_plan_route(
     request: LessonRequest,
     current_user: str = Depends(get_current_user)
 ):
+    """Generate lesson plan(s) with learning objective-based resource retrieval"""
     if not current_user:
         raise HTTPException(status_code=401, detail="Authentication failed or token is missing")
     if not request.program:
@@ -114,60 +123,86 @@ async def generate_lesson_plan_route(
             detail="Do not set 'difficulty' manually when complexity_mode is 'automatic'."
         )
 
-    all_responses = []
+    responses = []
+    
+    # Initialize shared resource collections for when learning_objective is provided
+    all_pd_resources_shared = set()
+    all_pd_resources_pdfs_shared = set()
+    all_pd_resources_with_scores_shared = []
+    all_pd_resources_pdfs_with_scores_shared = []
 
-    for i in range(request.lesson_generation_count):
+    # Case 1: Learning objective is provided - get resources once for all lessons
+    if request.learning_objective:
+        try:
+            logger.info(f"Using provided learning objective for resource retrieval: {request.learning_objective}")
+            shared_resource_urls = get_pd_resource_url_with_learning_objective(learning_objective=request.learning_objective)
+            all_pd_resources_shared.update(shared_resource_urls.get("pd_resources", []))
+            all_pd_resources_pdfs_shared.update(shared_resource_urls.get("pd_resources_pdfs", []))
+            all_pd_resources_with_scores_shared.extend(shared_resource_urls.get("pd_resources_with_scores", []))
+            all_pd_resources_pdfs_with_scores_shared.extend(shared_resource_urls.get("pd_resources_pdfs_with_scores", []))
+        except Exception as e:
+            logger.warning("PD resource retrieval failed with provided learning objective", 
+                         extra={"learning_objective": request.learning_objective, "error": str(e)})
+
+    for lesson_no in range(1, request.lesson_generation_count + 1):
+        lesson_id = str(uuid4())
         topic = request.topic.strip()
 
-        
+        # Determine difficulty based on complexity mode
+        if request.complexity_mode == "automatic":
+            difficulty = 0.5
+        elif request.complexity_mode == "manual":
+            avg_difficulty = sum(request.step_difficulties) / len(request.step_difficulties) if request.step_difficulties else 0.5
+            difficulty = avg_difficulty
+        else:
+            difficulty = request.difficulty if request.difficulty is not None else 0.5
+
+        # Generate lesson content
         if request.complexity_mode == "manual":
-            step_difficulties = request.step_difficulties[i]
-            avg_difficulty = round(sum(step_difficulties) / len(step_difficulties), 2)
             result = await generate_manual_lesson_plan(
                 topic=topic,
                 subject=request.subject,
-                curriculum=request.curriculum,
                 grade=request.grade,
-                available_time_minutes=request.available_time_minutes,
+                step_difficulties=request.step_difficulties,
                 step_count=request.step_count,
-                preferred_blocks=",".join(request.preferred_blocks) if request.preferred_blocks else "",
-                step_difficulties=step_difficulties,
-                program=request.program
+                available_time_minutes=request.available_time_minutes,
+                curriculum=request.curriculum,
+                preferred_blocks=request.preferred_blocks,
+                program=request.program,
+                learning_objective=request.learning_objective
             )
+            step_difficulties = request.step_difficulties
+            avg_difficulty = sum(step_difficulties) / len(step_difficulties) if step_difficulties else 0.5
         else:
-            step_difficulties = [round(random.uniform(0, 1), 2) for _ in range(request.step_count)]
-            avg_difficulty = round(sum(step_difficulties) / len(step_difficulties), 2)
             result = await generate_lesson_plan(
                 topic=topic,
                 subject=request.subject,
                 grade=request.grade,
-                difficulty=avg_difficulty,
+                difficulty=difficulty,
                 step_count=request.step_count,
-                program=request.program,
+                available_time_minutes=request.available_time_minutes,
                 curriculum=request.curriculum,
-                preferred_blocks=",".join(request.preferred_blocks) if request.preferred_blocks else "",
-                available_time_minutes=request.available_time_minutes
+                preferred_blocks=request.preferred_blocks,
+                program=request.program,
+                learning_objective=request.learning_objective
             )
+            step_difficulties = [difficulty] * request.step_count
+            avg_difficulty = difficulty
 
-        if isinstance(result, str):
-            result = json.loads(result)
-        if not isinstance(result, dict):
-            raise HTTPException(status_code=500, detail="Unexpected result format for lesson.")
+        if not result:
+            raise HTTPException(status_code=500, detail="Failed to generate lesson plan")
 
+        # Transform result to response format
         result = transform_llm_output_to_lesson_response(result, {
             **request.dict(),
             "difficulty": avg_difficulty,
             "step_difficulties": step_difficulties
         })
 
-        lesson_id = str(uuid4())
         lesson_title = result.get("lesson_title", f"Lesson on {topic}")
-        lesson_no = i + 1
 
-        
+        # Handle keywords
         keyword_dict = {}
-
-        
         for kw in result.get("keywords", []):
             if isinstance(kw, dict) and "word" in kw:
                 word, definition = kw["word"], kw.get("definition", "")
@@ -177,7 +212,6 @@ async def generate_lesson_plan_route(
                 if kw not in keyword_dict:
                     keyword_dict[kw] = ""
 
-        
         for step in result.get("steps", []):
             step.pop("student_instructions", None)
             for kw in step.get("keywords", []):
@@ -190,12 +224,38 @@ async def generate_lesson_plan_route(
                         keyword_dict[kw] = ""
             step.pop("keywords", None)
 
-        
-        all_pd_resources = set()
-        all_pd_resources_pdfs = set()
-        all_pd_resources_with_scores = []
-        all_pd_resources_pdfs_with_scores = []
+        # Initialize lesson-specific resource collections
+        all_pd_resources = set(all_pd_resources_shared)  # Start with shared resources
+        all_pd_resources_pdfs = set(all_pd_resources_pdfs_shared)
+        all_pd_resources_with_scores = list(all_pd_resources_with_scores_shared)  # Copy shared scores
+        all_pd_resources_pdfs_with_scores = list(all_pd_resources_pdfs_with_scores_shared)
 
+        # Determine the learning objective for this lesson
+        current_learning_objective = request.learning_objective
+
+        # Case 2: No learning objective provided - generate one for each lesson
+        if not current_learning_objective:
+            current_learning_objective = generate_learning_objective(
+                lesson_title=lesson_title,
+                topic=topic,
+                subject=request.subject,
+                grade=request.grade,
+                curriculum=request.curriculum
+            )
+            logger.info(f"Generated learning objective for lesson {lesson_no}: {current_learning_objective}")
+            
+            # Get resources based on generated learning objective
+            try:
+                resource_urls = get_pd_resource_url_with_learning_objective(learning_objective=current_learning_objective)
+                all_pd_resources.update(resource_urls.get("pd_resources", []))
+                all_pd_resources_pdfs.update(resource_urls.get("pd_resources_pdfs", []))
+                all_pd_resources_with_scores.extend(resource_urls.get("pd_resources_with_scores", []))
+                all_pd_resources_pdfs_with_scores.extend(resource_urls.get("pd_resources_pdfs_with_scores", []))
+            except Exception as e:
+                logger.warning("PD resource retrieval failed with generated learning objective", 
+                             extra={"learning_objective": current_learning_objective, "error": str(e)})
+
+        # Add skill-level PD resources from lesson generation
         for step in result.get("steps", []):
             for skill in step.get("skills", []):
                 for url in skill.get("pd_resources", []):
@@ -211,27 +271,29 @@ async def generate_lesson_plan_route(
                         "score": skill.get("pd_resources_pdfs_score", 0)
                     })
 
-                
+                # Clean up skill data
                 skill.pop("step_definitions", None)
                 skill.pop("pd_resources", None)
                 skill.pop("pd_resources_pdfs", None)
                 skill.pop("pd_resources_score", None)
                 skill.pop("pd_resources_pdfs_score", None)
 
-        
-        try:
-            resource_urls = get_pd_resource_url(topic=topic, subject=request.subject)
-            all_pd_resources.update(resource_urls.get("pd_resources", []))
-            all_pd_resources_pdfs.update(resource_urls.get("pd_resources_pdfs", []))
-            all_pd_resources_with_scores.extend(resource_urls.get("pd_resources_with_scores", []))
-            all_pd_resources_pdfs_with_scores.extend(resource_urls.get("pd_resources_pdfs_with_scores", []))
-        except Exception as e:
-            logger.warning("PD resource retrieval failed", extra={"topic": topic, "subject": request.subject, "error": str(e)})
+        # Fallback to topic+subject resource retrieval if needed (existing logic)
+        if not all_pd_resources and not all_pd_resources_pdfs:
+            try:
+                fallback_resource_urls = get_pd_resource_url(topic=topic, subject=request.subject)
+                all_pd_resources.update(fallback_resource_urls.get("pd_resources", []))
+                all_pd_resources_pdfs.update(fallback_resource_urls.get("pd_resources_pdfs", []))
+                all_pd_resources_with_scores.extend(fallback_resource_urls.get("pd_resources_with_scores", []))
+                all_pd_resources_pdfs_with_scores.extend(fallback_resource_urls.get("pd_resources_pdfs_with_scores", []))
+            except Exception as e:
+                logger.warning("Fallback PD resource retrieval failed", extra={"topic": topic, "subject": request.subject, "error": str(e)})
 
+        # Convert to lists for storage
         pd_resources_list = list(all_pd_resources)
         pd_resources_pdfs_list = list(all_pd_resources_pdfs)
 
-        
+        # Save lesson
         await _save_adaptive_lesson_plan(
             lesson_id=lesson_id,
             request=request,
@@ -250,6 +312,7 @@ async def generate_lesson_plan_route(
             keywords=[{"word": w, "definition": d} for w, d in keyword_dict.items()]
         )
 
+        # Create response
         response_item = LessonResponse(
             lesson_id=lesson_id,
             user_id=str(current_user),
@@ -265,7 +328,7 @@ async def generate_lesson_plan_route(
             blocks=result["blocks"],
             metadata=result["metadata"],
             program=request.program,
-            learning_objective=request.learning_objective,
+            learning_objective=current_learning_objective,  # Use current (provided or generated)
             generated_at=datetime.utcnow(),
             scaffolds=result.get("scaffolds", []),
             scaffold_resources=result.get("scaffold_resources", []),
@@ -278,15 +341,17 @@ async def generate_lesson_plan_route(
             keywords=[{"word": w, "definition": d} for w, d in keyword_dict.items()] if keyword_dict else []
         )
 
-        all_responses.append(response_item)
+        responses.append(response_item)
 
-    logger.info(f"Generated {len(all_responses)} lesson(s) for topic '{topic}' with {len(keyword_dict)} keywords")
-    return all_responses
+    logger.info(f"Generated {len(responses)} lesson(s) for topic '{topic}' with learning objective functionality")
+    return responses
+
 
 @router.get("/all", response_model=List[LessonResponse])
 async def get_all_lessons_for_user(
     current_user: Optional[str] = Depends(get_current_user)
 ):
+    """Get all lessons for the current user"""
     try:
         lessons = await storage_service.get_user_lessons(current_user)
         return [
@@ -312,3 +377,74 @@ async def get_all_lessons_for_user(
     except Exception as e:
         logger.error("Error retrieving lessons", extra={"error": str(e)})
         raise HTTPException(status_code=500, detail="Failed to retrieve lessons")
+
+
+@router.get("/{lesson_id}", response_model=LessonResponse)
+async def get_lesson_by_id(
+    lesson_id: str,
+    current_user: Optional[str] = Depends(get_current_user)
+):
+    """Get a specific lesson by ID"""
+    try:
+        lesson = await storage_service.get_lesson_by_id(lesson_id)
+        if not lesson:
+            raise HTTPException(status_code=404, detail="Lesson not found")
+        
+        # Check if user owns the lesson
+        if lesson.user_id != current_user:
+            raise HTTPException(status_code=403, detail="Access denied")
+        
+        return LessonResponse(
+            lesson_id=lesson.lesson_id,
+            user_id=lesson.user_id,
+            organization_id=lesson.organization_id,
+            available_time_minutes=lesson.available_time_minutes,
+            lesson_generation_count=lesson.lesson_generation_count,
+            steps=lesson.steps or [],
+            topic=lesson.topic,
+            subject=lesson.subject,
+            grade=lesson.grade,
+            curriculum=lesson.curriculum,
+            difficulty=None,
+            blocks=[],
+            metadata={},
+            program=lesson.program,
+            learning_objective=lesson.learning_objective,
+            generated_at=datetime.utcnow(),
+            scaffolds=[],
+            scaffold_resources=[],
+            lesson_title=lesson.lesson_title,
+            lesson_no=lesson.lesson_no,
+            pd_resources=lesson.pd_resources,
+            pd_resources_pdfs=lesson.pd_resources_pdfs,
+            keywords=getattr(lesson, "keywords", []) or []
+        )
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("Error retrieving lesson by ID", extra={"lesson_id": lesson_id, "error": str(e)})
+        raise HTTPException(status_code=500, detail="Failed to retrieve lesson")
+
+
+@router.delete("/{lesson_id}")
+async def delete_lesson(
+    lesson_id: str,
+    current_user: Optional[str] = Depends(get_current_user)
+):
+    """Delete a lesson by ID"""
+    try:
+        lesson = await storage_service.get_lesson_by_id(lesson_id)
+        if not lesson:
+            raise HTTPException(status_code=404, detail="Lesson not found")
+        
+        # Check if user owns the lesson
+        if lesson.user_id != current_user:
+            raise HTTPException(status_code=403, detail="Access denied")
+        
+        await storage_service.delete_lesson(lesson_id)
+        return {"message": "Lesson deleted successfully"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("Error deleting lesson", extra={"lesson_id": lesson_id, "error": str(e)})
+        raise HTTPException(status_code=500, detail="Failed to delete lesson")

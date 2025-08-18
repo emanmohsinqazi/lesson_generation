@@ -168,3 +168,124 @@ def get_pd_resource_url(topic: str, subject: str) -> dict:
             "pd_resources_with_scores": [],
             "pd_resources_pdfs_with_scores": []
         }
+
+
+
+def get_pd_resource_url_with_learning_objective(learning_objective: str) -> dict:
+    """
+    Fetch the most relevant image (JPG/PNG) and PDF from separate Pinecone indexes
+    based on the learning objective instead of topic and subject.
+    """
+    query = learning_objective.strip()
+
+    pd_resources = []           # URLs only (for Lesson model)
+    pd_resources_pdfs = []      # URLs only (for Lesson model)
+    pd_resources_with_scores = []      # URL + score
+    pd_resources_pdfs_with_scores = [] # URL + score
+
+    try:
+        print(f"[INFO] Getting OpenAI embedding for learning objective: {learning_objective}")
+        embedding_response = client.embeddings.create(
+            model="text-embedding-3-small",
+            input=[query]
+        )
+        query_embedding = embedding_response.data[0].embedding
+
+        # Pinecone indexes
+        image_index = pc.Index("image-descriptions-index")
+        pdf_index = pc.Index("professional-development-pdfs")
+
+        # --- Query Images Index ---
+        image_matches = image_index.query(
+            vector=query_embedding,
+            top_k=1,  # most relevant only
+            include_metadata=True
+        ).get("matches", [])
+
+        # --- Query PDFs Index ---
+        pdf_matches = pdf_index.query(
+            vector=query_embedding,
+            top_k=1,  # most relevant only
+            include_metadata=True
+        ).get("matches", [])
+
+        s3 = boto3.client(
+            "s3",
+            region_name=AWS_REGION,
+            aws_access_key_id=AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=AWS_SECRET_ACCESS_KEY
+        )
+
+        # --- Handle Most Relevant Image ---
+        if image_matches:
+            best_image = image_matches[0]
+            filename = (best_image.metadata.get("filename") or "").strip()
+            description = best_image.metadata.get("description", "")
+            score = best_image.get("score", None)
+            print(f"[INFO] Best Image Match for learning objective: {filename} (score={score}) — {description}")
+
+            if filename.lower().endswith((".jpg", ".jpeg", ".png")):
+                key = f"pd_resources/{filename}"
+                try:
+                    s3.head_object(Bucket=S3_BUCKET, Key=key)
+                    url = f"https://{S3_BUCKET}.s3.amazonaws.com/{key}"
+                    pd_resources.append(url)
+                    pd_resources_with_scores.append({"url": url, "score": score})
+                except ClientError as e:
+                    if e.response["Error"]["Code"] == "404":
+                        print(f"[WARN] Image not found in S3: {key}")
+                    else:
+                        raise
+
+        # --- Handle Most Relevant PDF ---
+        if pdf_matches:
+            best_pdf = pdf_matches[0]
+            filename = (best_pdf.metadata.get("filename") or "").strip()
+            description = best_pdf.metadata.get("description", "")
+            score = best_pdf.get("score", None)
+            print(f"[INFO] Best PDF Match for learning objective: {filename} (score={score}) — {description}")
+
+            if filename.lower().endswith(".pdf"):
+                key = f"pd_pdfs/{filename}"
+                try:
+                    s3.head_object(Bucket=S3_BUCKET, Key=key)
+                    url = f"https://{S3_BUCKET}.s3.amazonaws.com/{key}"
+                    pd_resources_pdfs.append(url)
+                    pd_resources_pdfs_with_scores.append({"url": url, "score": score})
+                except ClientError as e:
+                    if e.response["Error"]["Code"] == "404":
+                        print(f"[WARN] PDF not found in S3: {key}")
+                    else:
+                        raise
+
+        return {
+            # URLs only — safe for Lesson model
+            "pd_resources": pd_resources,
+            "pd_resources_pdfs": pd_resources_pdfs,
+
+            # Detailed versions — include score for API usage
+            "pd_resources_with_scores": pd_resources_with_scores,
+            "pd_resources_pdfs_with_scores": pd_resources_pdfs_with_scores
+        }
+
+    except Exception as e:
+        print(f"[ERROR] Error retrieving PD resources with learning objective: {e}")
+        return {
+            "pd_resources": [],
+            "pd_resources_pdfs": [],
+            "pd_resources_with_scores": [],
+            "pd_resources_pdfs_with_scores": []
+        }
+
+
+def get_pd_resource_url_unified(topic: str = None, subject: str = None, learning_objective: str = None) -> dict:
+    """
+    Unified function that can work with either topic+subject or learning_objective.
+    Prioritizes learning_objective if provided.
+    """
+    if learning_objective:
+        return get_pd_resource_url_with_learning_objective(learning_objective)
+    elif topic and subject:
+        return get_pd_resource_url(topic, subject)  # Your existing function
+    else:
+        raise ValueError("Either learning_objective or both topic and subject must be provided")
