@@ -67,10 +67,10 @@ class Lesson(BaseModel):
     lesson_title: Optional[str]
     lesson_no: Optional[int] = 1
     steps: List[Step] = Field(default_factory=list)
-    pd_resources: List[str] = Field(default_factory=list)
-    pd_resources_pdfs: List[str] = Field(default_factory=list)
-    pd_resources_with_scores: List[Dict[str, Any]] = Field(default_factory=list)
-    pd_resources_pdfs_with_scores: List[Dict[str, Any]] = Field(default_factory=list)
+    pd_resources: Optional[List[str]] = Field(default=None)
+    pd_resources_pdfs: Optional[List[str]] = Field(default=None)
+    pd_resources_with_scores: Optional[List[Dict[str, Any]]] = Field(default=None)
+    pd_resources_pdfs_with_scores: Optional[List[Dict[str, Any]]] = Field(default=None)
 
     keywords: List[Dict[str, Any]] = Field(default_factory=list)
 
