@@ -38,7 +38,7 @@ class SkillMetadata(BaseModel):
 
 
 class ResourceLink(BaseModel):
-    type: str  # "pdf", "video", "image", etc.
+    type: str 
     name: str
     description: Optional[str] = None
     url: str
@@ -86,11 +86,12 @@ class LessonMetadata(BaseModel):
     scaffolding_summary: Optional[Dict[str, Any]] = None
     time_breakdown: Optional[Dict[str, Any]] = None
     adaptations_made: Optional[List[str]] = None
-
-
+class Keyword(BaseModel):
+    word: str
+    definition: str
 class LessonResponse(BaseModel):
     lesson_id: str
-    lesson_title: str
+    lesson_title: Optional[str]
     lesson_no: int
     topic: str
     user_id: str
@@ -99,13 +100,14 @@ class LessonResponse(BaseModel):
     organization_id: Optional[str]
     curriculum: Optional[str]
     available_time_minutes: Optional[int]
-    program: str
+    program: Optional[str]
     learning_objective: Optional[str]
     lesson_generation_count: int
-    steps: List[dict]
-    pd_resources: Optional[List[str]] = []
-    pd_resources_pdfs: Optional[List[str]] = []
-    pd_resources_with_scores: Optional[List[dict]] = []
-    pd_resources_pdfs_with_scores: Optional[List[dict]] = []
-    keywords: Optional[List[dict]] = []
+    steps: List[Dict[str, Any]]
+    pd_resources: List[str] = Field(default_factory=list)
+    pd_resources_pdfs: List[str] = Field(default_factory=list)
+    pd_resources_with_scores: List[Dict[str, Any]] = Field(default_factory=list)
+    pd_resources_pdfs_with_scores: List[Dict[str, Any]] = Field(default_factory=list)
+    keywords: List[Keyword] = Field(default_factory=list)
+
     generated_at: datetime = Field(default_factory=datetime.utcnow)

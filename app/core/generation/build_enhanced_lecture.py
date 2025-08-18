@@ -6,6 +6,7 @@ from app.config import settings
 client = OpenAI(api_key=settings.openai_api_key)
 logger = logging.getLogger(__name__)
 
+
 def enhance_lesson_with_teacher_instructions(initial: dict, enrichment: list) -> dict:
     """
     Final LLM call to rewrite/enhance each step’s:
@@ -15,7 +16,8 @@ def enhance_lesson_with_teacher_instructions(initial: dict, enrichment: list) ->
     - supporting_question
     - teacher_instructions
     - time_allocated + reason
-    Also extracts 5 important keywords with definitions.
+    Also extracts 5 important keywords with definitions (returned as {word, definition}).
+    Keywords are also attached to each step for proper saving.
     """
     steps_input = []
     for step, enrich in zip(initial.get("steps", []), enrichment):
@@ -29,7 +31,9 @@ def enhance_lesson_with_teacher_instructions(initial: dict, enrichment: list) ->
             "complexity_level_description": step.get("complexity_level_description", ""),
             "current_description": enrich.get("description", ""),
             "current_step_definition": step.get("step_definition", []),
-            "suggested_time_minutes": int(initial.get("available_time_minutes", 60) / len(initial.get("steps", [])))
+            "suggested_time_minutes": int(
+                initial.get("available_time_minutes", 60) / max(len(initial.get("steps", [])), 1)
+            )
         })
 
     prompt = f"""
@@ -56,28 +60,13 @@ RETURN JSON ONLY, NO MARKDOWN, NO EXPLANATION:
 
 {{
   "lesson_plan": [
-    {{
-      "step": "...",
-      "block_type": "...",
-      "title": "...",
-      "skill": "...",
-      "color": "...",
-      "category": "...",
-      "complexity_level": "...",
-      "complexity_level_description": "...",
-      "description": "...",
-      "step_definition": "...",
-      "supporting_question": "...",
-      "teacher_instructions": ["...", "...", "..."],
-      "time_allocated_minutes": 15,
-      "time_rationale": "..."
-    }}
+    {{"step": "...", "block_type": "...", "title": "...", "skill": "...", "color": "...",
+      "category": "...", "complexity_level": "...", "complexity_level_description": "...",
+      "description": "...", "step_definition": "...", "supporting_question": "...",
+      "teacher_instructions": ["...", "...", "..."], "time_allocated_minutes": 15, "time_rationale": "..."}}
   ],
   "keywords": [
-    {{
-      "keyword": "...",
-      "definition": "..."
-    }}
+    {{"word": "...", "definition": "..."}}
   ]
 }}
 
@@ -110,9 +99,14 @@ INPUT DATA:
             "keywords": []
         }
 
+    
+    lesson_keywords = final_json.get("keywords", [])
+    for i, step in enumerate(final_json.get("lesson_plan", [])):
+        step['keywords'] = [lesson_keywords[i % len(lesson_keywords)]] if lesson_keywords else []
+
     return {
         "lesson_plan": final_json.get("lesson_plan", []),
         "lesson_metadata": initial.get("lesson_metadata", {}),
         "matching_scaffolds_by_step": initial.get("matching_scaffolds_by_step", {}),
-        "keywords": final_json.get("keywords", [])
+        "keywords": lesson_keywords
     }

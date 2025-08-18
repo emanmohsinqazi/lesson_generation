@@ -33,10 +33,10 @@ class StorageService:
 
     async def save_lesson(self, lesson: Lesson) -> UUID:
         try:
-            
             lesson_data = {
+                "lesson_id": str(lesson.lesson_id),
                 "user_id": str(lesson.user_id),
-                "organization_id": str(lesson.organization_id),
+                "organization_id": str(lesson.organization_id) if lesson.organization_id else None,
                 "grade": lesson.grade,
                 "subject": lesson.subject,
                 "curriculum": lesson.curriculum,
@@ -46,10 +46,17 @@ class StorageService:
                 "topic": lesson.topic,
                 "lesson_generation_count": lesson.lesson_generation_count,
                 "lesson_title": lesson.lesson_title,
-                "pd_resources": lesson.pd_resources or [] ,
-                "lesson_no": lesson.lesson_no
+                "lesson_no": lesson.lesson_no,
+
+               
+                "pd_resources": lesson.pd_resources or [],                               
+                "pd_resources_with_scores": getattr(lesson, "pd_resources_with_scores", []),  
+                "pd_resources_pdfs": lesson.pd_resources_pdfs or [],                     
+                "pd_resources_pdfs_with_scores": getattr(lesson, "pd_resources_pdfs_with_scores", []),  
+                "keywords": lesson.keywords or []                                        
             }
 
+            
             lesson_response = supabase_client.client \
                 .from_("lessons") \
                 .insert(lesson_data) \
@@ -57,6 +64,7 @@ class StorageService:
 
             lesson_id = UUID(lesson_response.data[0]["lesson_id"])
 
+            
             for step in lesson.steps:
                 step_data = {
                     "lesson_id": str(lesson_id),
@@ -80,6 +88,7 @@ class StorageService:
 
                 step_id = step_response.data[0]["step_id"]
 
+                
                 for skill in step.skills:
                     skill_data = {
                         "lesson_id": str(lesson_id),
@@ -87,11 +96,11 @@ class StorageService:
                         "name": skill.name,
                         "color": skill.color,
                         "icon_url": skill.icon_url,
-                        "pd_resources": skill.pd_resources,
                         "category": skill.category,
                     }
                     supabase_client.client.from_("skills").insert(skill_data).execute()
 
+                
                 for meta in step.skill_metadata:
                     meta_data = {
                         "lesson_id": str(lesson_id),
@@ -115,6 +124,8 @@ class StorageService:
                 "user_id": str(lesson.user_id)
             })
             raise DatabaseError(f"Failed to save lesson: {str(e)}")
+
+
 
     async def get_lesson(self, lesson_id: str) -> Optional[Lesson]:
         try:

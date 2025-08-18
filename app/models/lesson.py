@@ -1,50 +1,56 @@
-from typing import List, Optional
-from pydantic import BaseModel, field_validator
+from typing import List, Optional, Dict, Any
+from pydantic import BaseModel, field_validator, Field
 from uuid import UUID
-from pydantic import  Field
+
+
 class Skill(BaseModel):
     name: str
     color: str
     icon_url: Optional[str]
     category: Optional[str]
-    pd_resources: Optional[List[str]] = Field(default_factory=list)
-    pd_resources_pdfs: Optional[List[str]] = Field(default_factory=list)
-    pd_resources_with_scores: Optional[List[dict]] = Field(default_factory=list)
-    pd_resources_pdfs_with_scores: Optional[List[dict]] = Field(default_factory=list)
+
+
 class SkillMetadata(BaseModel):
     supporting_question: str
     media: List[str]
 
+
 class Step(BaseModel):
     title: str
-    description: str
+    description: Optional[str]
     type: str
-    difficulty: float
-    step_definitions: str
+    difficulty: Optional[float]
+    step_definitions: List[Dict[str, Any]] = Field(default_factory=list)
+
     complexity_level: Optional[str]
     complexity_level_description: Optional[str]
-    teacher_instructions: List[dict]
-    time_allocated_minutes: int
+    teacher_instructions: List[Dict[str, Any]] = Field(default_factory=list)
+    time_allocated_minutes: Optional[int]
     time_rationale: Optional[str]
-    skills: List[Skill]
-    skill_metadata: List[SkillMetadata]
-    step_order: int
+    skills: List[Skill] = Field(default_factory=list)
+    skill_metadata: List[SkillMetadata] = Field(default_factory=list)
+    step_order: Optional[int]
 
-    @field_validator("title", mode="before")
+    @field_validator("step_definitions", mode="before")
     @classmethod
-    def normalize_title(cls, v):
-        if isinstance(v, str):
-            return v.strip().lower()
-        return v
+    def normalize_step_definitions(cls, v):
+        if v is None:
+            return []
+        if isinstance(v, str) and v.strip():
+            return [{"text": v}]
+        if isinstance(v, list):
+            return [{"text": item} if isinstance(item, str) else item for item in v]
+        return []
 
     @field_validator("teacher_instructions", mode="before")
     @classmethod
     def normalize_teacher_instructions(cls, v):
         if v is None:
             return []
-        if not isinstance(v, list):
-            raise ValueError("teacher_instructions must be a list.")
-        return [{"text": item} if isinstance(item, str) else item for item in v]
+        if isinstance(v, list):
+            return [{"text": item} if isinstance(item, str) else item for item in v]
+        raise ValueError("teacher_instructions must be a list")
+
 
 class Lesson(BaseModel):
     user_id: UUID
@@ -60,12 +66,15 @@ class Lesson(BaseModel):
     lesson_id: Optional[UUID] = None
     lesson_title: Optional[str]
     lesson_no: Optional[int] = 1
-    steps: List[Step] = []
-    pd_resources: Optional[List[str]] = []  
+    steps: List[Step] = Field(default_factory=list)
+    pd_resources: List[str] = Field(default_factory=list)
+    pd_resources_pdfs: List[str] = Field(default_factory=list)
+    pd_resources_with_scores: List[Dict[str, Any]] = Field(default_factory=list)
+    pd_resources_pdfs_with_scores: List[Dict[str, Any]] = Field(default_factory=list)
+
+    keywords: List[Dict[str, Any]] = Field(default_factory=list)
 
     @field_validator("topic", mode="before")
     @classmethod
     def normalize_topic(cls, v):
-        if isinstance(v, str):
-            return v.strip().lower()
-        return v
+        return v.strip().lower() if isinstance(v, str) else v

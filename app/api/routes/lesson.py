@@ -18,7 +18,6 @@ from app.core.generation.get_resources_url import get_pd_resource_url
 
 router = APIRouter(prefix="/lessons", tags=["lessons"])
 logger = get_logger(__name__)
-
 async def _save_adaptive_lesson_plan(
     lesson_id: str,
     request: LessonRequest,
@@ -30,8 +29,10 @@ async def _save_adaptive_lesson_plan(
     lesson_count: int,
     lesson_title: str,
     lesson_no: int,
-    pd_resources: Optional[List[str]] = None,
-    pd_resources_pdfs: Optional[List[str]] = None,
+    pd_resources: Optional[List[dict]] = None,
+    pd_resources_pdfs: Optional[List[dict]] = None,
+    pd_resources_with_scores: Optional[List[dict]] = None,
+    pd_resources_pdfs_with_scores: Optional[List[dict]] = None,
     keywords: Optional[List[dict]] = None
 ):
     for i, step in enumerate(steps):
@@ -41,27 +42,23 @@ async def _save_adaptive_lesson_plan(
             item["text"] if isinstance(item, dict) and "text" in item else str(item)
             for item in ti
         ] if isinstance(ti, list) else []
-        si = step.get("student_instructions", [])
-        step["student_instructions"] = [
-            item["text"] if isinstance(item, dict) and "text" in item else str(item)
-            for item in si
-        ] if isinstance(si, list) else []
-        definitions = step.get("step_definitions", [])
-        step["step_definitions"] = " ".join([
-            item["text"] if isinstance(item, dict) and "text" in item else str(item)
-            for item in definitions
-        ]).strip() if isinstance(definitions, list) else str(definitions).strip()
+        step.pop("student_instructions", None)
         for skill in step.get("skills", []):
-            if isinstance(skill.get("pd_resources"), str):
-                skill["pd_resources"] = [skill["pd_resources"]]
-            elif not skill.get("pd_resources"):
-                skill["pd_resources"] = []
-
-            if isinstance(skill.get("pd_resources_pdfs"), str):
-                skill["pd_resources_pdfs"] = [skill["pd_resources_pdfs"]]
-            elif not skill.get("pd_resources_pdfs"):
-                skill["pd_resources_pdfs"] = []
-
+            skill.pop("pd_resources", None)
+            skill.pop("pd_resources_pdfs", None)
+            skill.pop("pd_resources_score", None)
+            skill.pop("pd_resources_pdfs_score", None)
+            skill.pop("step_definitions", None)
+    pd_resources = pd_resources or []
+    pd_resources_pdfs = pd_resources_pdfs or []
+    pd_resources_with_scores = pd_resources_with_scores or []
+    pd_resources_pdfs_with_scores = pd_resources_pdfs_with_scores or []
+    safe_keywords = []
+    if keywords:
+        for kw in keywords:
+            word = kw.get("word") or ""
+            definition = kw.get("definition") or ""
+            safe_keywords.append({"word": word, "definition": definition})
     lesson = Lesson(
         lesson_id=lesson_id,
         user_id=user_id,
@@ -77,14 +74,15 @@ async def _save_adaptive_lesson_plan(
         steps=steps,
         lesson_title=lesson_title,
         lesson_no=lesson_no,
-        pd_resources=pd_resources or [],
-        pd_resources_pdfs=pd_resources_pdfs or [],
-        keywords=keywords or []
+        pd_resources=pd_resources,
+        pd_resources_pdfs=pd_resources_pdfs,
+        pd_resources_with_scores=pd_resources_with_scores,
+        pd_resources_pdfs_with_scores=pd_resources_pdfs_with_scores,
+        keywords=safe_keywords
     )
 
     await storage_service.save_lesson(lesson)
-
-
+    logger.info(f"Saved lesson {lesson_title} with {len(safe_keywords)} keywords")
 
 @router.post("/generatePlan", response_model=List[LessonResponse])
 async def generate_lesson_plan_route(
@@ -93,7 +91,6 @@ async def generate_lesson_plan_route(
 ):
     if not current_user:
         raise HTTPException(status_code=401, detail="Authentication failed or token is missing")
-
     if not request.program:
         raise HTTPException(status_code=400, detail="'program' is required.")
 
@@ -122,15 +119,9 @@ async def generate_lesson_plan_route(
     for i in range(request.lesson_generation_count):
         topic = request.topic.strip()
 
+        
         if request.complexity_mode == "manual":
-            if not request.step_difficulties or len(request.step_difficulties) < request.lesson_generation_count:
-                raise HTTPException(status_code=400, detail="Provide step_difficulties for each lesson in manual mode.")
             step_difficulties = request.step_difficulties[i]
-            if len(step_difficulties) != request.step_count:
-                raise HTTPException(
-                    status_code=400,
-                    detail=f"step_difficulties length ({len(step_difficulties)}) must match step_count ({request.step_count})."
-                )
             avg_difficulty = round(sum(step_difficulties) / len(step_difficulties), 2)
             result = await generate_manual_lesson_plan(
                 topic=topic,
@@ -158,8 +149,6 @@ async def generate_lesson_plan_route(
                 available_time_minutes=request.available_time_minutes
             )
 
-        if not result:
-            raise HTTPException(status_code=500, detail="Lesson generation failed.")
         if isinstance(result, str):
             result = json.loads(result)
         if not isinstance(result, dict):
@@ -174,16 +163,40 @@ async def generate_lesson_plan_route(
         lesson_id = str(uuid4())
         lesson_title = result.get("lesson_title", f"Lesson on {topic}")
         lesson_no = i + 1
-        all_keywords = set()
+
+        
+        keyword_dict = {}
+
+        
+        for kw in result.get("keywords", []):
+            if isinstance(kw, dict) and "word" in kw:
+                word, definition = kw["word"], kw.get("definition", "")
+                if word not in keyword_dict or not keyword_dict[word]:
+                    keyword_dict[word] = definition
+            elif isinstance(kw, str):
+                if kw not in keyword_dict:
+                    keyword_dict[kw] = ""
+
+        
+        for step in result.get("steps", []):
+            step.pop("student_instructions", None)
+            for kw in step.get("keywords", []):
+                if isinstance(kw, dict) and "word" in kw:
+                    word, definition = kw["word"], kw.get("definition", "")
+                    if word not in keyword_dict or not keyword_dict[word]:
+                        keyword_dict[word] = definition
+                elif isinstance(kw, str):
+                    if kw not in keyword_dict:
+                        keyword_dict[kw] = ""
+            step.pop("keywords", None)
+
+        
         all_pd_resources = set()
         all_pd_resources_pdfs = set()
         all_pd_resources_with_scores = []
         all_pd_resources_pdfs_with_scores = []
 
         for step in result.get("steps", []):
-            
-            all_keywords.update(step.get("keywords", []))
-            step.pop("keywords", None) 
             for skill in step.get("skills", []):
                 for url in skill.get("pd_resources", []):
                     all_pd_resources.add(url)
@@ -197,8 +210,15 @@ async def generate_lesson_plan_route(
                         "url": pdf_url,
                         "score": skill.get("pd_resources_pdfs_score", 0)
                     })
-                skill["pd_resources"] = []
-                skill["pd_resources_pdfs"] = []
+
+                
+                skill.pop("step_definitions", None)
+                skill.pop("pd_resources", None)
+                skill.pop("pd_resources_pdfs", None)
+                skill.pop("pd_resources_score", None)
+                skill.pop("pd_resources_pdfs_score", None)
+
+        
         try:
             resource_urls = get_pd_resource_url(topic=topic, subject=request.subject)
             all_pd_resources.update(resource_urls.get("pd_resources", []))
@@ -211,6 +231,7 @@ async def generate_lesson_plan_route(
         pd_resources_list = list(all_pd_resources)
         pd_resources_pdfs_list = list(all_pd_resources_pdfs)
 
+        
         await _save_adaptive_lesson_plan(
             lesson_id=lesson_id,
             request=request,
@@ -224,7 +245,9 @@ async def generate_lesson_plan_route(
             lesson_no=lesson_no,
             pd_resources=pd_resources_list,
             pd_resources_pdfs=pd_resources_pdfs_list,
-            keywords=list(all_keywords)
+            pd_resources_with_scores=all_pd_resources_with_scores,
+            pd_resources_pdfs_with_scores=all_pd_resources_pdfs_with_scores,
+            keywords=[{"word": w, "definition": d} for w, d in keyword_dict.items()]
         )
 
         response_item = LessonResponse(
@@ -248,17 +271,17 @@ async def generate_lesson_plan_route(
             scaffold_resources=result.get("scaffold_resources", []),
             lesson_title=lesson_title,
             lesson_no=lesson_no,
-            pd_resources=pd_resources_list,
-            pd_resources_pdfs=pd_resources_pdfs_list,
-            pd_resources_with_scores=all_pd_resources_with_scores,
-            pd_resources_pdfs_with_scores=all_pd_resources_pdfs_with_scores,
-            keywords=list(all_keywords)
+            pd_resources=pd_resources_list if pd_resources_list else None,
+            pd_resources_pdfs=pd_resources_pdfs_list if pd_resources_pdfs_list else None,
+            pd_resources_with_scores=all_pd_resources_with_scores if all_pd_resources_with_scores else None,
+            pd_resources_pdfs_with_scores=all_pd_resources_pdfs_with_scores if all_pd_resources_pdfs_with_scores else None,
+            keywords=[{"word": w, "definition": d} for w, d in keyword_dict.items()] if keyword_dict else []
         )
 
         all_responses.append(response_item)
 
+    logger.info(f"Generated {len(all_responses)} lesson(s) for topic '{topic}' with {len(keyword_dict)} keywords")
     return all_responses
-
 
 @router.get("/all", response_model=List[LessonResponse])
 async def get_all_lessons_for_user(
@@ -282,7 +305,7 @@ async def get_all_lessons_for_user(
                 lesson_no=lesson.lesson_no,
                 pd_resources=lesson.pd_resources,
                 pd_resources_pdfs=lesson.pd_resources_pdfs,
-                keywords=getattr(lesson, "keywords", [])
+                keywords=getattr(lesson, "keywords", []) or []
             )
             for lesson in lessons
         ]

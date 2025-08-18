@@ -1,5 +1,6 @@
-from pydantic import BaseModel
-from typing import Optional, List, Dict
+from pydantic import BaseModel, Field
+from typing import Optional, List, Dict, Any
+
 
 class Skill(BaseModel):
     skill_id: Optional[str]
@@ -9,7 +10,5 @@ class Skill(BaseModel):
     color: str
     category: str
     icon_url: Optional[str]
-    pd_resources: Optional[List[str]] = []
-    pd_resources_pdfs: Optional[List[str]] = []
-    pd_resources_with_scores: Optional[List[Dict]] = []
-    pd_resources_pdfs_with_scores: Optional[List[Dict]] = []
+
+
