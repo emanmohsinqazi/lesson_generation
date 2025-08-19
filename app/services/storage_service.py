@@ -152,7 +152,7 @@ class StorageService:
     async def update_lesson(self, lesson_id: str, user_id: str, updates: dict) -> bool:
         try:
             lesson = await self.get_lesson(lesson_id)
-            if not lesson or lesson.user_id != user_id:
+            if not lesson or str(lesson.user_id) != str(user_id):
                 logger.warning("Unauthorized lesson update attempt", extra={"lesson_id": lesson_id, "user_id": user_id})
                 return False
 
