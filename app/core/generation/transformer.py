@@ -6,7 +6,8 @@ import random
 from app.core.generation.First_call import generate_initial_lesson
 from app.core.generation.enrich_steps import enrich_steps
 from app.core.generation.build_enhanced_lecture import enhance_lesson_with_teacher_instructions
-from app.core.generation.get_resources_url  import get_skill_card_url
+from app.core.generation.get_resources_url import get_skill_card_url
+from app.models.lesson import PDResources
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +31,7 @@ def _as_string_list(maybe_list):
             else:
                 out.append(str(item))
         return out
-    
+
     return [str(maybe_list)]
 
 
@@ -50,14 +51,14 @@ def _as_single_sentence(maybe_list_or_str) -> str:
             else:
                 parts.append(str(item).strip())
         return " ".join([p for p in parts if p]).strip()
-    
+
     return str(maybe_list_or_str).strip()
 
 
 def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> dict:
     """
     Transforms LLM-enhanced lesson dict into structured lesson response,
-    ensuring keywords are preserved at both step and lesson level.
+    ensuring keywords are preserved and PD resources only exist at the lesson level.
     """
     from uuid import uuid4
 
@@ -74,7 +75,8 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
     lesson_no = request.get("lesson_no", 1)
 
     all_keywords = set()
-    
+
+    # Collect step blocks
     for i, step in enumerate(llm_output.get("lesson_plan", []), start=1):
         skill_name = step.get("skill", "Unknown Skill")
         color = step.get("color", "Green")
@@ -83,12 +85,16 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
         time_minutes = step.get("time_allocated_minutes", 0)
         total_estimated_time += time_minutes
 
-        difficulty = step_difficulties[i - 1] if i - 1 < len(step_difficulties) else round(random.uniform(0.3, 0.9), 2)
+        difficulty = (
+            step_difficulties[i - 1]
+            if i - 1 < len(step_difficulties)
+            else round(random.uniform(0.3, 0.9), 2)
+        )
 
         step_definition_str = _as_single_sentence(step.get("step_definition", ""))
         teacher_instructions_list = _as_string_list(step.get("teacher_instructions"))
 
-        # ✅ Collect keywords
+        #  Collect keywords
         step_keywords = step.get("keywords") or []
         for kw in step_keywords:
             if isinstance(kw, dict) and "word" in kw:
@@ -96,6 +102,7 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
             elif isinstance(kw, str):
                 all_keywords.add(kw)
 
+        #  Step block payload (no pd_resources here)
         block_payload = {
             "id": f"step_{i}",
             "type": step.get("block_type", "SayIt"),
@@ -106,7 +113,7 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
                 "name": skill_name,
                 "color": color,
                 "icon_url": icon_url,
-                "category": step.get("category", "General")
+                "category": step.get("category", "General"),
             },
             "supporting_question": step.get("supporting_question", "Why is this step important?"),
             "complexity_level": step.get("complexity_level", "Getting Started"),
@@ -117,9 +124,7 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
             "media": step.get("media", []),
             "difficulty": difficulty,
             "step_no": i,
-            "pd_resources": step.get("pd_resources") or [],
-            "pd_resources_pdfs": step.get("pd_resources_pdfs") or [],
-            "keywords": step_keywords
+            "keywords": step_keywords,
         }
         blocks.append(block_payload)
 
@@ -138,16 +143,24 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
                 "name": skill_name,
                 "color": color,
                 "icon_url": icon_url,
-                "category": step.get("category", "General")
+                "category": step.get("category", "General"),
             }],
             "skill_metadata": [{
                 "supporting_question": step.get("supporting_question", "Why is this step important?"),
-                "media": step.get("media", [])
+                "media": step.get("media", []),
             }],
-            "keywords": step_keywords
+            "keywords": step_keywords,
         })
 
     skills_used = list({s.get("skill", "Unknown Skill") for s in llm_output.get("lesson_plan", []) if s.get("skill")})
+
+    # Normalize lesson-level PD resources only
+    lesson_pd_resources = PDResources(
+        links=llm_output.get("pd_resources") or [],
+        pdfs=llm_output.get("pd_resources_pdfs") or [],
+        links_with_scores=llm_output.get("pd_resources_with_scores") or [],
+        pdfs_with_scores=llm_output.get("pd_resources_pdfs_with_scores") or [],
+    )
 
     response = {
         "topic": request.get("topic", "Unknown Topic"),
@@ -162,7 +175,7 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
             "difficulty_level": llm_output.get("lesson_metadata", {}).get("difficulty_assessment", "Unknown"),
             "scaffolding_summary": None,
             "time_breakdown": None,
-            "adaptations_made": None
+            "adaptations_made": None,
         },
         "generated_at": datetime.utcnow().isoformat(),
         "scaffolds": [],
@@ -170,7 +183,8 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
         "steps": steps,
         "lesson_title": lesson_title,
         "lesson_no": lesson_no,
-        "keywords": list(all_keywords)
+        "keywords": list(all_keywords),
+        "pd_resources": lesson_pd_resources,
     }
 
     if "program" in request:
@@ -178,8 +192,9 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
     if "learning_objective" in request:
         response["learning_objective"] = request["learning_objective"]
 
-    logger.info(f"Transformed lesson with {len(all_keywords)} keywords")
+    logger.info(f"Transformed lesson with {len(all_keywords)} keywords and PD resources")
     return response
+
 
 def main():
     # Generate initial lesson
@@ -198,11 +213,12 @@ def main():
         "grade": lesson_data.get("grade"),
         "subject": lesson_data.get("subject"),
         "curriculum": lesson_data.get("curriculum"),
-        "difficulty": lesson_data.get("difficulty")
+        "difficulty": lesson_data.get("difficulty"),
     }
     final_lesson = transform_llm_output_to_lesson_response(enhanced_lesson, request_meta)
 
     print(json.dumps(final_lesson, indent=2))
+
 
 if __name__ == "__main__":
     main()

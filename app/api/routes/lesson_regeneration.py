@@ -1,12 +1,10 @@
-# app/api/routes/lesson_regeneration.py
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from typing import Optional, Dict, Any, List
-import uuid
 from datetime import datetime
+import uuid
 
 from app.models.requests import LessonRequest
-from app.models.responses import LessonResponse, LessonMetadata, LessonBlock
+from app.models.responses import LessonResponse
 from app.dependencies import get_current_user
 from app.utils.logging import get_logger
 from app.services.storage_service import storage_service
@@ -15,71 +13,96 @@ from app.core.generation.enrich_steps import enrich_steps
 from app.core.generation.build_enhanced_lecture import enhance_lesson_with_teacher_instructions
 from app.core.generation.transformer import transform_llm_output_to_lesson_response
 from app.core.generation.lesson_generator import generate_unique_lesson_title
-from app.core.generation.get_resources_url import get_pd_resource_url, get_pd_resource_url_with_learning_objective
-from app.models.lesson import Lesson
+from app.core.generation.get_resources_url import (
+    get_pd_resource_url,
+    get_pd_resource_url_with_learning_objective,
+)
+from app.models.lesson import Lesson, PDResources
+from app.config import settings
+from fastapi.concurrency import run_in_threadpool
+from openai import OpenAI
 
 router = APIRouter(prefix="/lessons", tags=["lesson-regeneration"])
 logger = get_logger(__name__)
+client = OpenAI(api_key=settings.openai_api_key)
+
+
+def _get_keyword_definition_sync(keyword: str) -> str:
+    """
+    Synchronous helper to generate keyword definition using OpenAI Chat API.
+    """
+    prompt = f"Provide a concise and clear definition for the term: '{keyword}'."
+
+    try:
+        response = client.chat.completions.create(
+            model="gpt-4.1-mini",
+            messages=[
+                {"role": "system", "content": "You are a lesson generator for manual flow."},
+                {"role": "user", "content": prompt}
+            ],
+            temperature=0.3,
+            max_tokens=60
+        )
+
+        content = response.choices[0].message.content.strip()
+        if content.startswith("```json"):
+            content = content[7:].strip("`").strip()
+        elif content.startswith("```"):
+            content = content.strip("`").strip()
+
+        return content
+
+    except Exception as e:
+        logger.warning(f"Keyword definition generation failed for '{keyword}': {e}")
+        return f"Definition of {keyword}"
+
+
+
+async def get_keyword_definition(keyword: str) -> str:
+    """ Async wrapper to run the synchronous OpenAI call in a threadpool. """
+    return await run_in_threadpool(_get_keyword_definition_sync, keyword)
 
 
 @router.post("/{lesson_id}/regenerate", response_model=LessonResponse)
 async def regenerate_lesson(
     lesson_id: str,
-    current_user: Optional[str] = Depends(get_current_user)
+    current_user: Optional[str] = Depends(get_current_user),
 ):
     """
     Regenerate an existing lesson with the same parameters but new content.
-    
-    This endpoint:
-    1. Fetches the existing lesson by ID
-    2. Extracts the original lesson parameters (topic, grade, step count, etc.)
-    3. Uses the existing generation logic to create a completely new lesson
-    4. Maintains the same number of steps as the original
-    5. Updates the lesson data in the database
-    
-    Args:
-        lesson_id: ID of the lesson to regenerate
-        current_user: Current user ID (from auth)
-        
-    Returns:
-        Newly generated lesson with the same parameters as the original
     """
     try:
-        # Step 1: Fetch the existing lesson
         logger.info(f"Starting lesson regeneration for lesson_id: {lesson_id}")
-        
+
         existing_lesson = await storage_service.get_lesson(lesson_id)
         if not existing_lesson:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
-                detail="Lesson not found"
+                detail="Lesson not found",
             )
-        
-        # Step 2: Check user ownership
+
         if str(existing_lesson.user_id) != str(current_user):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="You don't have permission to regenerate this lesson"
+                detail="You don't have permission to regenerate this lesson",
             )
-        
-        # Step 3: Extract original lesson parameters
+
         original_step_count = len(existing_lesson.steps)
-        logger.info(f"Original lesson has {original_step_count} steps")
-        
-        # Calculate average difficulty from existing steps
         total_difficulty = sum(step.difficulty for step in existing_lesson.steps)
-        average_difficulty = total_difficulty / original_step_count if original_step_count > 0 else 0.5
-        
-        # Extract preferred blocks from existing steps
-        preferred_blocks = list(set(step.type for step in existing_lesson.steps))
-        if not preferred_blocks:
-            preferred_blocks = ["SayIt", "MapIt", "BuildIt"]
-        
-        logger.info(f"Regenerating lesson with parameters: topic={existing_lesson.topic}, "
-                   f"grade={existing_lesson.grade}, step_count={original_step_count}, "
-                   f"difficulty={average_difficulty}, blocks={preferred_blocks}")
-        
-        # Step 4: Generate new lesson using existing logic
+        average_difficulty = (
+            total_difficulty / original_step_count if original_step_count > 0 else 0.5
+        )
+        preferred_blocks = list(set(step.type for step in existing_lesson.steps)) or [
+            "SayIt",
+            "MapIt",
+            "BuildIt",
+        ]
+
+        logger.info(
+            f"Regenerating lesson: topic={existing_lesson.topic}, grade={existing_lesson.grade}, "
+            f"steps={original_step_count}, difficulty={average_difficulty}, blocks={preferred_blocks}"
+        )
+
         new_lesson_data = await _regenerate_lesson_with_same_params(
             topic=existing_lesson.topic,
             subject=existing_lesson.subject,
@@ -90,33 +113,33 @@ async def regenerate_lesson(
             available_time_minutes=existing_lesson.available_time_minutes,
             preferred_blocks=preferred_blocks,
             program=existing_lesson.program,
-            learning_objective=existing_lesson.learning_objective
+            learning_objective=existing_lesson.learning_objective,
         )
-        
-        # Step 5: Increment generation count
+
         new_generation_count = existing_lesson.lesson_generation_count + 1
-        
-        # Step 6: Update the lesson in database
+
         updated_lesson_data = await _update_lesson_with_new_data(
             lesson_id=lesson_id,
             user_id=current_user,
             new_lesson_data=new_lesson_data,
             generation_count=new_generation_count,
             original_lesson=existing_lesson,
-            current_user=current_user
+            current_user=current_user,
         )
-        
-        logger.info(f"Successfully regenerated lesson {lesson_id} (generation #{new_generation_count})")
-        
+
+        logger.info(
+            f"Successfully regenerated lesson {lesson_id} (generation #{new_generation_count})"
+        )
+
         return updated_lesson_data
-        
+
     except HTTPException:
         raise
     except Exception as e:
         logger.error(f"Error regenerating lesson {lesson_id}: {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to regenerate lesson: {str(e)}"
+            detail=f"Failed to regenerate lesson: {str(e)}",
         )
 
 
@@ -130,14 +153,29 @@ async def _regenerate_lesson_with_same_params(
     available_time_minutes: int,
     preferred_blocks: List[str],
     program: str,
-    learning_objective: str = ""
+    learning_objective: str = "",
 ) -> Dict[str, Any]:
-    """
-    Generate a new lesson using the same parameters as the original.
-    This reuses the existing lesson generation pipeline.
-    """
+
+    async def _generate_learning_objective_if_missing(
+        topic: str, subject: str, grade: str, curriculum: str
+    ) -> str:
+        """Generate a learning objective if not provided."""
+        if learning_objective and learning_objective != []:
+            return learning_objective
+        prompt = f"Generate a concise learning objective for a {grade} grade {subject} lesson on '{topic}'."
+        try:
+            # Reuse the synchronous OpenAI call in a threadpool
+            lo = await run_in_threadpool(_get_keyword_definition_sync, prompt)
+            return lo or "Learning objective not provided"
+        except Exception:
+            return "Learning objective not provided"
+
     try:
-        # Step 1: Generate initial lesson structure
+        # Ensure learning objective is always set
+        final_learning_objective = await _generate_learning_objective_if_missing(
+            topic, subject, grade, curriculum
+        )
+
         initial_lesson = generate_initial_lesson(
             topic=topic,
             subject=subject,
@@ -148,44 +186,37 @@ async def _regenerate_lesson_with_same_params(
             curriculum=curriculum,
             preferred_blocks=preferred_blocks,
             program=program,
-            learning_objective=learning_objective
+            learning_objective=final_learning_objective,
         )
-        
-        # Step 2: Prepare skill color list for enrichment
+
         skill_color_list = [
-            {
-                "step": step["step"],
-                "skill": step["skill"],
-                "color": step["color"]
-            }
+            {"step": step["step"], "skill": step.get("skill", ""), "color": step.get("color", "Green")}
             for step in initial_lesson["steps"]
         ]
-        
-        # Step 3: Enrich steps with additional metadata
+
         enriched_data = enrich_steps(skill_color_list)
-        
-        # Step 4: Enhance lesson with teacher instructions using LLM
         enhanced_lesson = enhance_lesson_with_teacher_instructions(
-            initial_lesson, 
-            enriched_data
+            initial_lesson, enriched_data
         )
-        
-        # Step 5: Generate new unique lesson title
+
         new_lesson_title = generate_unique_lesson_title(
             topic=topic,
             subject=subject,
             grade=int(grade) if grade.isdigit() else 5,
-            steps=enhanced_lesson.get("lesson_plan", [])
+            steps=enhanced_lesson.get("lesson_plan", []),
         )
         enhanced_lesson["lesson_title"] = new_lesson_title
-        
-        logger.info(f"Generated new lesson with title: {new_lesson_title}")
-        
+        enhanced_lesson["learning_objective"] = final_learning_objective  # ✅ include in lesson
+
+        logger.info(f"Generated new lesson title: {new_lesson_title}")
+        logger.info(f"Generated learning objective: {final_learning_objective}")
+
         return enhanced_lesson
-        
+
     except Exception as e:
-        logger.error(f"Error in lesson generation pipeline: {str(e)}")
+        logger.error(f"Lesson generation pipeline error: {str(e)}")
         raise
+
 
 
 async def _update_lesson_with_new_data(
@@ -194,191 +225,211 @@ async def _update_lesson_with_new_data(
     new_lesson_data: Dict[str, Any],
     generation_count: int,
     original_lesson: Lesson,
-    current_user:str
+    current_user: str,
 ) -> LessonResponse:
-    """
-    Update the existing lesson with new generated data while preserving metadata.
-    """
+
+    async def _normalize_keywords(keywords: List[Any]) -> List[Dict[str, str]]:
+        out = []
+        for kw in keywords or []:
+            word = ""
+            definition = ""
+            if isinstance(kw, dict):
+                word = kw.get("word") or kw.get("name") or str(kw)
+                definition = kw.get("definition", "")
+            else:
+                word = str(kw)
+
+            if not definition:
+                definition = await get_keyword_definition(word)
+
+            out.append({"word": word, "definition": definition})
+        return out
+
+    async def _ensure_learning_objective(
+        lesson_title: str, topic: str, subject: str, grade: str, curriculum: str
+    ) -> str:
+        """Generate a learning objective if missing."""
+        prompt = f"Generate a concise learning objective for a {grade} grade {subject} lesson on '{topic}'."
+        try:
+            response = await run_in_threadpool(_get_keyword_definition_sync, prompt)
+            return response or "Learning objective not provided"
+        except Exception:
+            return "Learning objective not provided"
+
     try:
-        # Transform the new lesson data to the expected format
+        avg_difficulty = (
+            sum(step.difficulty for step in original_lesson.steps) / len(original_lesson.steps)
+            if original_lesson.steps else 0.5
+        )
+
         request_meta = {
             "topic": original_lesson.topic,
             "grade": original_lesson.grade,
             "subject": original_lesson.subject,
             "curriculum": original_lesson.curriculum,
-            "difficulty": sum(step.difficulty for step in original_lesson.steps) / len(original_lesson.steps),
+            "difficulty": avg_difficulty,
             "program": original_lesson.program,
             "learning_objective": original_lesson.learning_objective,
-            "lesson_no": original_lesson.lesson_no  # Add lesson_no to request_meta
+            "lesson_no": original_lesson.lesson_no,
         }
-        
-        # The lesson_title should already be in new_lesson_data from the generation process
-        # If not, ensure it's there
+
         if "lesson_title" not in new_lesson_data:
             new_lesson_data["lesson_title"] = f"Regenerated {original_lesson.topic}"
-        
+
         transformed_lesson = transform_llm_output_to_lesson_response(
-            new_lesson_data, 
-            request_meta
+            new_lesson_data, request_meta
         )
-        
-        # Fetch PD resources if needed
-        pd_resources = []
-        pd_resources_pdfs = []
-        pd_resources_with_scores = []
-        pd_resources_pdfs_with_scores = []
-        
+
+        # ✅ Ensure learning objective is always populated
+        learning_obj = original_lesson.learning_objective
+        if not learning_obj or learning_obj == []:
+            learning_obj = await _ensure_learning_objective(
+                lesson_title=transformed_lesson.get("lesson_title", original_lesson.topic),
+                topic=original_lesson.topic,
+                subject=original_lesson.subject,
+                grade=original_lesson.grade,
+                curriculum=original_lesson.curriculum,
+            )
+
+        # ✅ Wrap PD resources in PDResources schema
         try:
-            if original_lesson.learning_objective:
-                resource_data = get_pd_resource_url_with_learning_objective(
-                    original_lesson.learning_objective
-                )
+            if learning_obj:
+                resource_data = get_pd_resource_url_with_learning_objective(learning_obj)
             else:
                 resource_data = get_pd_resource_url(original_lesson.topic, original_lesson.subject)
-            
-            # Extract data from the returned dictionary
-            pd_resources = resource_data.get("pd_resources", [])
-            pd_resources_pdfs = resource_data.get("pd_resources_pdfs", [])
-            pd_resources_with_scores = resource_data.get("pd_resources_with_scores", [])
-            pd_resources_pdfs_with_scores = resource_data.get("pd_resources_pdfs_with_scores", [])
-            
+
+            pd_resources = PDResources(
+                links=resource_data.get("pd_resources", []),
+                pdfs=resource_data.get("pd_resources_pdfs", []),
+                links_with_scores=resource_data.get("pd_resources_with_scores", []),
+                pdfs_with_scores=resource_data.get("pd_resources_pdfs_with_scores", []),
+            )
         except Exception as e:
-            logger.warning(f"Failed to fetch PD resources for regenerated lesson: {str(e)}")
-        
-        # Prepare update data
+            logger.warning(f"PD resource fetch failed: {str(e)}")
+            pd_resources = PDResources(
+                links=[], pdfs=[], links_with_scores=[], pdfs_with_scores=[]
+            )
+
+        normalized_keywords = await _normalize_keywords(transformed_lesson.get("keywords", []))
+
+        # ✅ Update DB with dict version of pd_resources
         update_data = {
             "lesson_title": transformed_lesson["lesson_title"],
             "lesson_generation_count": generation_count,
-            "pd_resources": pd_resources,
-            "pd_resources_pdfs": pd_resources_pdfs,
-            "pd_resources_with_scores": pd_resources_with_scores,
-            "pd_resources_pdfs_with_scores": pd_resources_pdfs_with_scores,
-            "keywords": transformed_lesson.get("keywords", []),
-            "updated_at": datetime.utcnow().isoformat()
+            "pd_resources": pd_resources.dict(),
+            "keywords": normalized_keywords,
+            "learning_objective": learning_obj,
+            "updated_at": datetime.utcnow().isoformat(),
         }
-        # Update lesson in database
+
         success = await storage_service.update_lesson(lesson_id, str(current_user), update_data)
-        
         if not success:
-            raise Exception("Failed to update lesson in database")
-        
-        # Delete old steps and create new ones
-        await _replace_lesson_steps(lesson_id, new_lesson_data)
-        
-        # Return the updated lesson response
-        response = LessonResponse(
-            lesson_id=lesson_id,
-            user_id=str(original_lesson.user_id),  # Add missing user_id
-            organization_id=original_lesson.organization_id,  # Add missing organization_id
-            available_time_minutes=original_lesson.available_time_minutes,  # Add missing field
-            lesson_generation_count=generation_count,  # Add missing field
-            topic=original_lesson.topic,
-            subject=original_lesson.subject,
-            grade=original_lesson.grade,
-            curriculum=original_lesson.curriculum,
-            difficulty=request_meta["difficulty"],
-            blocks=transformed_lesson["blocks"],
-            metadata=transformed_lesson["metadata"],
-            program=original_lesson.program,
-            learning_objective=original_lesson.learning_objective,
-            lesson_title=transformed_lesson["lesson_title"],
-            lesson_no=original_lesson.lesson_no,
-            pd_resources=pd_resources,
-            pd_resources_pdfs=pd_resources_pdfs,
-            steps=transformed_lesson.get("steps", []),  # Add missing steps field
-            keywords=[
-                {"word": kw["word"], "definition": kw.get("definition", "")} 
-                if isinstance(kw, dict) else {"word": str(kw), "definition": ""}
-                for kw in transformed_lesson.get("keywords", [])
-            ],  # Fix keyword format
-            generated_at=datetime.utcnow().isoformat()
+            raise Exception("DB update failed")
+
+        structured_steps = await _replace_lesson_steps(lesson_id, new_lesson_data)
+        return LessonResponse(
+    lesson_id=lesson_id,
+    user_id=str(original_lesson.user_id),
+    organization_id=original_lesson.organization_id,
+    available_time_minutes=original_lesson.available_time_minutes,
+    lesson_generation_count=generation_count,
+    topic=original_lesson.topic,
+    subject=original_lesson.subject,
+    grade=original_lesson.grade,
+    curriculum=original_lesson.curriculum,
+    difficulty=avg_difficulty,
+    blocks=transformed_lesson["blocks"],
+    metadata=transformed_lesson["metadata"],
+    program=original_lesson.program,
+    learning_objective=learning_obj,
+    lesson_title=transformed_lesson["lesson_title"],
+    lesson_no=original_lesson.lesson_no,
+    steps=structured_steps,
+    generated_at=datetime.utcnow().isoformat(),
+    keywords=normalized_keywords,
+    pd_resources=pd_resources.dict(),
         )
-        
-        return response
-        
-        return response
-        
+
     except Exception as e:
-        logger.error(f"Error updating lesson data: {str(e)}")
+        logger.error(f"Update lesson error: {str(e)}")
         raise
 
+async def _replace_lesson_steps(lesson_id: str, new_steps: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """
+    Replace lesson steps in DB and return fully structured steps for response.
+    """
+    from app.database.supabase_client import supabase_client
 
-async def _replace_lesson_steps(lesson_id: str, new_steps: List[Dict[str, Any]]):
-    """
-    Replace all steps for a lesson with new ones.
-    This involves deleting old steps and creating new ones.
-    """
-    try:
-        from app.database.supabase_client import supabase_client
-        
-        # Delete old steps, skills, and skill_metadata in correct order
-        supabase_client.client.table("skill_metadata").delete().eq("lesson_id", lesson_id).execute()
-        supabase_client.client.table("skills").delete().eq("lesson_id", lesson_id).execute()
-        supabase_client.client.table("steps").delete().eq("lesson_id", lesson_id).execute()
-        
-        # Create new steps from the lesson plan
-        lesson_plan = new_steps.get("lesson_plan", []) if isinstance(new_steps, dict) else new_steps
-        
-        for i, step_data in enumerate(lesson_plan):
-            # Insert step - handle both old and new data formats
-            step_insert_data = {
+    supabase_client.client.table("skill_metadata").delete().eq("lesson_id", lesson_id).execute()
+    supabase_client.client.table("skills").delete().eq("lesson_id", lesson_id).execute()
+    supabase_client.client.table("steps").delete().eq("lesson_id", lesson_id).execute()
+
+    lesson_plan = new_steps.get("lesson_plan", []) if isinstance(new_steps, dict) else new_steps
+    structured_steps = []
+
+    for i, step_data in enumerate(lesson_plan):
+        step_definition = step_data.get("step_definition")
+        if isinstance(step_definition, list):
+            step_definition = " ".join(str(s) for s in step_definition if s).strip()
+        if not step_definition:
+            step_definition = (
+                step_data.get("description")
+                or step_data.get("title")
+                or step_data.get("step", "Step definition not provided.")
+            )
+
+        step_id = str(uuid.uuid4())
+        step_insert_data = {
+            "step_id": step_id,
+            "lesson_id": lesson_id,
+            "title": step_data.get("title", step_data.get("step", "")),
+            "difficulty": step_data.get("difficulty", 0.5),
+            "description": step_data.get("description", step_definition),
+            "step_definition": step_definition,
+            "type": step_data.get("type", step_data.get("block", "SayIt")),
+            "complexity_level": step_data.get("complexity_level", step_data.get("color_level", "Getting Started")),
+            "complexity_level_description": step_data.get("complexity_level_description", ""),
+            "teacher_instructions": step_data.get("teacher_instructions", []),
+            "time_allocated_minutes": step_data.get("time_allocated_minutes", step_data.get("time_allocated", 10)),
+            "time_rationale": step_data.get("time_rationale", ""),
+            "step_order": i + 1,
+        }
+        supabase_client.client.table("steps").insert(step_insert_data).execute()
+
+        # Insert skills
+        skills_list = step_data.get("skills", [])
+        skill_responses = []
+        for skill in skills_list:
+            skill_entry = {
                 "lesson_id": lesson_id,
-                "title": step_data.get("title", step_data.get("step", "")),
-                "difficulty": step_data.get("difficulty", 0.5),
-                "description": step_data.get("description", step_data.get("step_definition", "")),
-                "step_definitions": step_data.get("step_definitions", [step_data.get("step_definition", "")]),
-                "type": step_data.get("type", step_data.get("block", "SayIt")),
-                "complexity_level": step_data.get("complexity_level", step_data.get("color_level", "Getting Started")),
-                "complexity_level_description": step_data.get("complexity_level_description", ""),
-                "teacher_instructions": step_data.get("teacher_instructions", []),
-                "time_allocated_minutes": step_data.get("time_allocated_minutes", step_data.get("time_allocated", 10)),
-                "time_rationale": step_data.get("time_rationale", ""),
-                "step_order": i + 1
+                "step_id": step_id,
+                "name": skill.get("name", skill.get("skill", "")),
+                "color": skill.get("color", "Green"),
+                "icon_url": skill.get("icon_url", ""),
+                "category": skill.get("category", ""),
             }
-            
-            step_response = supabase_client.client.table("steps").insert(step_insert_data).execute()
-            step_id = step_response.data[0]["step_id"]
-            
-            # Insert skills for this step
-            skills_list = step_data.get("skills", [])
-            
-            # Handle case where skill is stored as single skill name
-            if not skills_list and step_data.get("skill"):
-                skills_list = [{
-                    "name": step_data.get("skill"),
-                    "color": step_data.get("color", "Green"),
-                    "icon_url": "",
-                    "category": ""
-                }]
-            
-            for skill_data in skills_list:
-                skill_insert_data = {
-                    "lesson_id": lesson_id,
-                    "step_id": step_id,
-                    "name": skill_data.get("name", skill_data.get("skill", "")),
-                    "color": skill_data.get("color", "Green"),
-                    "icon_url": skill_data.get("icon_url", ""),
-                    "category": skill_data.get("category", "")
-                }
-                supabase_client.client.table("skills").insert(skill_insert_data).execute()
-            
-            # Insert skill metadata for this step
-            metadata_list = step_data.get("skill_metadata", [])
-            for meta_data in metadata_list:
-                meta_insert_data = {
-                    "lesson_id": lesson_id,
-                    "step_id": step_id,
-                    "supporting_question": meta_data.get("supporting_question", ""),
-                    "media": meta_data.get("media", [])
-                }
-                supabase_client.client.table("skill_metadata").insert(meta_insert_data).execute()
-        
-        step_count = len(lesson_plan) if lesson_plan else len(new_steps)
-        logger.info(f"Successfully replaced {step_count} steps for lesson {lesson_id}")
-        
-    except Exception as e:
-        logger.error(f"Error replacing lesson steps: {str(e)}")
-        raise
+            supabase_client.client.table("skills").insert(skill_entry).execute()
+            skill_responses.append(skill_entry)
+
+        # Insert skill_metadata
+        meta_list = step_data.get("skill_metadata", [])
+        meta_responses = []
+        for meta in meta_list:
+            meta_entry = {
+                "lesson_id": lesson_id,
+                "step_id": step_id,
+                "supporting_question": meta.get("supporting_question", ""),
+                "media": meta.get("media", []),
+            }
+            supabase_client.client.table("skill_metadata").insert(meta_entry).execute()
+            meta_responses.append(meta_entry)
+
+        step_insert_data["skills"] = skill_responses
+        step_insert_data["skill_metadata"] = meta_responses
+        structured_steps.append(step_insert_data)
+
+    logger.info(f"Replaced {len(structured_steps)} steps for lesson {lesson_id}")
+    return structured_steps
 
 
 @router.get("/{lesson_id}/regeneration-info")

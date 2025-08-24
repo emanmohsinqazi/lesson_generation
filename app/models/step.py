@@ -1,8 +1,11 @@
 
 from pydantic import BaseModel, field_validator, Field
 from typing import Optional, List, Dict, Any
+from app.models.skill import Skill
+from app.models.skill_metadata import SkillMetadata
+import uuid
 class Step(BaseModel):
-    step_id: Optional[str]
+    step_id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     lesson_id: str
     title: str
     difficulty: Optional[float]
@@ -18,6 +21,8 @@ class Step(BaseModel):
     teacher_instructions: List[Dict[str, Any]] = []
     time_rationale: Optional[str]
     step_order: Optional[int]
+    skills: Optional[List[Skill]] = []                  # <- add this
+    skill_metadata: Optional[List[SkillMetadata]] = []  # <- add this
 
     @field_validator("step_definitions", mode="before")
     @classmethod

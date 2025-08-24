@@ -19,7 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
 # Import routers
-from app.api.routes import lesson, health, resources, secure, lesson_regeneration
+from app.api.routes import lesson, health, resources, secure, lesson_regeneration,steps
 
 # Configure logging
 configure_logging()
@@ -150,7 +150,7 @@ app.include_router(lesson.router)
 app.include_router(resources.router)
 app.include_router(secure.router)
 app.include_router(lesson_regeneration.router)
-
+app.include_router(steps.router)
 
 @app.get("/")
 async def root():

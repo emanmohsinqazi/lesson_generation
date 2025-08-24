@@ -1,8 +1,30 @@
 from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import List, Optional
 from enum import Enum
+from app.models.responses import BlockType 
+class StepRequest(BaseModel):
+    """
+    Request schema for remixing or adding a lesson step.
+    """
 
+    difficulty: Optional[float] = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description="Optional difficulty override (0.0 easy → 1.0 hard). Ignored in automatic mode."
+    )
 
+    complexity_mode: Optional[str] = Field(
+        default="automatic",
+        description="Mode for generating complexity: 'automatic' or 'manual'."
+    )
+
+    preferred_blocks: Optional[List[BlockType]] = Field(
+        default=None,
+        description="Optional preferred block types for the new step (e.g., ['MapIt', 'SayIt'])."
+    )
+class AddStepRequest(StepRequest):
+    position: int = Field(..., description="Position in the lesson where the new step should be inserted")
 class BlockType(str, Enum):
     MAP_IT = "MapIt"
     SAY_IT = "SayIt"
