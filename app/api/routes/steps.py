@@ -66,7 +66,7 @@ async def remix_step(
         raise HTTPException(status_code=404, detail=f"Step {step_id} not found for lesson {lesson_id}")
 
     try:
-        # ✅ Always auto-generate difficulty
+        # Always auto-generate difficulty
         difficulty = round(random.uniform(0, 1), 2)
 
         result = await generate_lesson_plan(
@@ -154,36 +154,18 @@ async def remix_step(
         updated_lesson = await storage_service.get_lesson_response_by_id(lesson_id, current_user)
         await ensure_learning_objective(updated_lesson)
 
-        # ✅ FIX: Handle keywords properly - check if they're objects or dicts
-        keywords = getattr(lesson, "keywords", []) or []
-        updated_lesson["keywords"] = []
-        
-        for k in keywords:
-            if hasattr(k, '__dict__'):  # If it's an object, convert to dict
-                keyword_dict = {
-                    "word": getattr(k, 'word', ''),
-                    "definition": getattr(k, 'definition', ''),
-                    "part_of_speech": getattr(k, 'part_of_speech', None) or getattr(k, 'pos', None) or "unknown",
-                }
-            elif isinstance(k, dict):  # If it's already a dict, use get()
-                keyword_dict = {
-                    "word": k.get("word", ""),
-                    "definition": k.get("definition", ""),
-                    "part_of_speech": k.get("part_of_speech") or k.get("pos") or "unknown",
-                }
-            else:  # Fallback for other types
-                keyword_dict = {
-                    "word": str(k),
-                    "definition": "",
-                    "part_of_speech": "unknown",
-                }
-            updated_lesson["keywords"].append(keyword_dict)
+        # Remove keywords field from each step while keeping it in the main lesson
+        if "steps" in updated_lesson:
+            for step in updated_lesson["steps"]:
+                if "keywords" in step:
+                    del step["keywords"]
 
         return {"message": "Step remixed successfully", "lesson": updated_lesson}
 
     except Exception as e:
         logger.error("Step remix failed", extra={"error": str(e)})
         raise HTTPException(status_code=500, detail=f"Step remix failed: {str(e)}")
+
 @router.post("/{lesson_id}/add", response_model=RemixStepResponse)
 async def add_step(
     lesson_id: str,
@@ -194,7 +176,7 @@ async def add_step(
         raise HTTPException(status_code=404, detail="Lesson not found")
 
     try:
-        # ✅ Auto-generate difficulty
+        # auto-generate difficulty
         difficulty = round(random.uniform(0, 1), 2)
 
         result = await generate_lesson_plan(
@@ -226,7 +208,7 @@ async def add_step(
 
         new_step_id = str(uuid4())
 
-        # ✅ Always add to end
+        
         steps = lesson.steps or []
         step_order = len(steps) + 1
 
@@ -269,30 +251,11 @@ async def add_step(
         updated_lesson = await storage_service.get_lesson_response_by_id(lesson_id, current_user)
         await ensure_learning_objective(updated_lesson)
 
-        # ✅ FIX: Handle keywords properly - check if they're objects or dicts
-        keywords = getattr(lesson, "keywords", []) or []
-        updated_lesson["keywords"] = []
-        
-        for k in keywords:
-            if hasattr(k, '__dict__'):  # If it's an object, convert to dict
-                keyword_dict = {
-                    "word": getattr(k, 'word', ''),
-                    "definition": getattr(k, 'definition', ''),
-                    "part_of_speech": getattr(k, 'part_of_speech', None) or getattr(k, 'pos', None) or "unknown",
-                }
-            elif isinstance(k, dict):  # If it's already a dict, use get()
-                keyword_dict = {
-                    "word": k.get("word", ""),
-                    "definition": k.get("definition", ""),
-                    "part_of_speech": k.get("part_of_speech") or k.get("pos") or "unknown",
-                }
-            else:  # Fallback for other types
-                keyword_dict = {
-                    "word": str(k),
-                    "definition": "",
-                    "part_of_speech": "unknown",
-                }
-            updated_lesson["keywords"].append(keyword_dict)
+        # Remove keywords field from each step while keeping it in the main lesson
+        if "steps" in updated_lesson:
+            for step in updated_lesson["steps"]:
+                if "keywords" in step:
+                    del step["keywords"]
 
         return {"message": "Step added successfully", "lesson": updated_lesson}
 
