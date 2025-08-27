@@ -28,8 +28,8 @@ logger = get_logger(__name__)
 client = OpenAI(api_key=settings.openai_api_key)
 
 # Load image and PDF descriptions (same as lesson.py)
-image_desc_path = r"G:\fyp relevant\work\New folder\ai-lesson-generation\scripts\image_descriptions.json"
-pdf_desc_path = r"G:\fyp relevant\work\New folder\ai-lesson-generation\scripts\pdf_descriptions_short.json"
+image_desc_path = "scripts\image_descriptions.json"
+pdf_desc_path = "scripts\pdf_descriptions_short.json"
 
 with open(image_desc_path, "r", encoding="utf-8") as f:
     image_descriptions = json.load(f)
