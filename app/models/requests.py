@@ -33,7 +33,7 @@ class BlockType(str, Enum):
 
 class LessonRequest(BaseModel):
     organization_id: str = Field(
-         description="Optional organization ID if applicable"
+        description="Optional organization ID if applicable"
     )
     grade: str = Field(..., description="Grade level (e.g., 'Year 4', 'Grade 5')")
     curriculum: str = Field(..., description="Curriculum standard (e.g., 'UK KS2', 'NGSS')")
@@ -78,7 +78,6 @@ class LessonRequest(BaseModel):
     )
 
     complexity_mode: Optional[str] = "automatic"
-
     step_difficulties: Optional[List[List[float]]] = None
 
     @field_validator("topic")

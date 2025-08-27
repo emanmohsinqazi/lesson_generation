@@ -139,18 +139,23 @@ class BlockType(str, Enum):
 
 
 class PDResources(BaseModel):
-    """Unified structure for all PD resources."""
-    links: List[str] = Field(default_factory=list)
-    pdfs: List[str] = Field(default_factory=list)
-    links_with_scores: List[Dict[str, Any]] = Field(default_factory=list)
-    pdfs_with_scores: List[Dict[str, Any]] = Field(default_factory=list)
+    """PD resources structure with all 8 custom fields"""
+    pd_resource_pdf_url: Optional[str] = None
+    pd_resource_pdf_score: Optional[float] = None
+    pd_resource_pdf_file_name: Optional[str] = None
+    pd_resource_pdf_description: Optional[str] = None
+
+    pd_resource_img_url: Optional[str] = None
+    pd_resource_img_score: Optional[float] = None
+    pd_resource_img_file_name: Optional[str] = None
+    pd_resource_img_description: Optional[str] = None
 
 
 class SkillMetadata(BaseModel):
     name: str
     color: SkillColor
-    icon_url: str
-    category: str
+    icon_url: Optional[str] = None
+    category: Optional[str] = None
     pd_resources: Optional[PDResources] = Field(default_factory=PDResources)
 
 
@@ -164,6 +169,7 @@ class ResourceLink(BaseModel):
 class LessonKeyword(BaseModel):
     keyword: str
     definition: str
+
 
 
 class ScaffoldResource(BaseModel):
@@ -184,7 +190,7 @@ class LessonBlock(BaseModel):
     description: str
     step_definition: str
     skill: SkillMetadata
-    supporting_question: str
+    supporting_question: Optional[str] = None
     complexity_level: str
     complexity_level_description: Optional[str] = None
     teacher_instructions: List[str]
@@ -208,6 +214,9 @@ class LessonMetadata(BaseModel):
 class Keyword(BaseModel):
     word: str
     definition: str
+    part_of_speech: str = "unknown"
+
+    
 
 
 class LessonResponse(BaseModel):
@@ -227,5 +236,5 @@ class LessonResponse(BaseModel):
     steps: List[Dict[str, Any]]
     pd_resources: PDResources = Field(default_factory=PDResources)
     keywords: List[Keyword] = Field(default_factory=list)
-
     generated_at: datetime = Field(default_factory=datetime.utcnow)
+

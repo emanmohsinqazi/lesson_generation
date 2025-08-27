@@ -135,15 +135,26 @@ class Step(BaseModel):
         raise ValueError("teacher_instructions must be a list")
 
 
+class Keyword(BaseModel):
+    """Keyword structure with word, definition, and part of speech"""
+    word: str
+    definition: Optional[str] = None
+    part_of_speech: str = "unknown"
 class PDResources(BaseModel):
-    links: Optional[List[str]] = None
-    pdfs: Optional[List[str]] = None
-    links_with_scores: Optional[List[Dict[str, Any]]] = None
-    pdfs_with_scores: Optional[List[Dict[str, Any]]] = None
+    """PD resources structure with all 8 custom fields"""
+    pd_resource_pdf_url: Optional[str] = None
+    pd_resource_pdf_score: Optional[float] = None
+    pd_resource_pdf_file_name: Optional[str] = None
+    pd_resource_pdf_description: Optional[str] = None
+
+    pd_resource_img_url: Optional[str] = None
+    pd_resource_img_score: Optional[float] = None
+    pd_resource_img_file_name: Optional[str] = None
+    pd_resource_img_description: Optional[str] = None
 
 
 class Lesson(BaseModel):
-    user_id: UUID
+    user_id: str 
     grade: str
     subject: str
     curriculum: str
@@ -158,8 +169,7 @@ class Lesson(BaseModel):
     lesson_no: Optional[int] = 1
     steps: List[Step] = Field(default_factory=list)
     pd_resources: Optional[PDResources] = None
-    keywords: List[Dict[str, Any]] = Field(default_factory=list)
-
+    keywords: List[Keyword] = Field(default_factory=list)  # ✅ explicit model now
     @field_validator("topic", mode="before")
     @classmethod
     def normalize_topic(cls, v):

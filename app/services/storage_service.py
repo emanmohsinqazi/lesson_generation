@@ -1,14 +1,15 @@
 from typing import List, Optional, Union
 from fastapi.concurrency import run_in_threadpool
-from app.models.lesson import Lesson, Step, Skill, SkillMetadata, PDResources
+from app.models.lesson import Lesson, Step, Skill, SkillMetadata, PDResources, Keyword
+from app.models.responses import LessonResponse, LessonBlock
 from app.database.repositories.lesson_repo import LessonRepository
 from app.database.supabase_client import supabase_client
 from app.utils.logging import get_logger
 from app.utils.exceptions import DatabaseError
 import uuid
+from datetime import datetime
 
 logger = get_logger(__name__)
-
 
 class StorageService:
     """Service for managing lesson + step storage operations"""
@@ -33,47 +34,348 @@ class StorageService:
         existing = await run_in_threadpool(_check_existing)
         return Lesson(**existing[0]) if existing else None
 
-    # --- Fetch lesson by lesson_id ---
-    async def get_lesson_by_id(self, lesson_id: str) -> Optional[Lesson]:
-        try:
-            def _fetch():
-                response = (
-                    supabase_client.client
-                    .from_("lessons")
+  
+    @staticmethod
+    async def get_lesson_by_id(lesson_id: str) -> Lesson:
+        # Fetch lesson data
+        lesson_rows = await run_in_threadpool(lambda:
+            supabase_client.client
+                .from_("lessons")
+                .select("*")
+                .eq("lesson_id", lesson_id)
+                .execute()
+        )
+        if not lesson_rows.data:
+            return None
+        lesson_data = lesson_rows.data[0]
+
+        # Fetch steps
+        steps_rows = await run_in_threadpool(lambda:
+            supabase_client.client
+                .from_("steps")
+                .select("*")
+                .eq("lesson_id", lesson_id)
+                .order("step_order")
+                .execute()
+        )
+
+        steps_list = []
+        for step_row in steps_rows.data:
+            # Fetch skills
+            skills_rows = await run_in_threadpool(lambda:
+                supabase_client.client
+                    .from_("skills")
                     .select("*")
-                    .eq("lesson_id", lesson_id)
-                    .limit(1)
+                    .eq("step_id", step_row["step_id"])
                     .execute()
-                )
-                return response.data
+            )
 
-            data = await run_in_threadpool(_fetch)
-            return Lesson(**data[0]) if data else None
-        except Exception as e:
-            logger.error("Error fetching lesson by ID", extra={"error": str(e)})
-            raise DatabaseError(f"Failed to fetch lesson by ID: {str(e)}")
-
-    # --- Fetch single step by ID ---
-    async def get_step_by_id(self, lesson_id: str, step_id: str) -> Optional[Step]:
-        try:
-            def _fetch():
-                response = (
-                    supabase_client.client
-                    .from_("steps")
+            # Fetch skill metadata
+            skill_meta_rows = await run_in_threadpool(lambda:
+                supabase_client.client
+                    .from_("skill_metadata")
                     .select("*")
-                    .eq("step_id", step_id)
-                    .eq("lesson_id", lesson_id)
-                    .limit(1)
+                    .eq("step_id", step_row["step_id"])
                     .execute()
-                )
-                return response.data
+            )
 
-            data = await run_in_threadpool(_fetch)
-            return Step(**data[0]) if data else None
-        except Exception as e:
-            logger.error("Error fetching step by ID", extra={"error": str(e)})
-            raise DatabaseError(f"Failed to fetch step by ID: {str(e)}")
+            # Handle teacher_instructions (ensure list of strings)
+            teacher_instrs = []
+            raw_instrs = step_row.get("teacher_instructions") or []
+            if isinstance(raw_instrs, str):
+                import json
+                try:
+                    parsed = json.loads(raw_instrs)
+                    if isinstance(parsed, list):
+                        teacher_instrs = [str(x.get("text", x)) if isinstance(x, dict) else str(x) for x in parsed]
+                except Exception:
+                    teacher_instrs = [raw_instrs]
+            elif isinstance(raw_instrs, list):
+                teacher_instrs = [str(x.get("text", x)) if isinstance(x, dict) else str(x) for x in raw_instrs]
 
+            # Map skills
+            skills = [
+                {
+                    "name": s.get("name"),
+                    "color": s.get("color"),
+                    "category": s.get("category"),
+                    "icon_url": s.get("icon_url")
+                } for s in (skills_rows.data or [])
+            ]
+
+            # Map skill_metadata
+            skill_metadata = [
+                {
+                    "supporting_question": sm.get("supporting_question"),
+                    "media": sm.get("media", [])
+                } for sm in (skill_meta_rows.data or [])
+            ]
+
+            # Step keywords
+            keywords = step_row.get("keywords", [])
+
+            steps_list.append(Step(
+                step_id=step_row.get("step_id"),
+                lesson_id=step_row.get("lesson_id"),
+                title=step_row.get("title", ""),
+                description=step_row.get("description", ""),
+                step_definition=step_row.get("step_definition", ""),
+                difficulty=step_row.get("difficulty", 0.5),
+                type=step_row.get("type", ""),
+                complexity_level=step_row.get("complexity_level", ""),
+                complexity_level_description=step_row.get("complexity_level_description", ""),
+                teacher_instructions=teacher_instrs,
+                time_allocated_minutes=step_row.get("time_allocated_minutes", 0),
+                time_rationale=step_row.get("time_rationale", ""),
+                skills=skills,
+                skill_metadata=skill_metadata,
+                keywords=keywords,
+                step_order=step_row.get("step_order", 0)
+            ))
+
+        # Build Lesson object
+        lesson = Lesson(
+            lesson_id=lesson_data.get("lesson_id"),
+            lesson_title=lesson_data.get("lesson_title", ""),
+            lesson_no=lesson_data.get("lesson_no", 1),
+            topic=lesson_data.get("topic", ""),
+            user_id=lesson_data.get("user_id"),
+            grade=lesson_data.get("grade"),
+            subject=lesson_data.get("subject"),
+            organization_id=lesson_data.get("organization_id"),
+            curriculum=lesson_data.get("curriculum"),
+            available_time_minutes=lesson_data.get("available_time_minutes", 0),
+            program=lesson_data.get("program"),
+            learning_objective=lesson_data.get("learning_objective"),
+            lesson_generation_count=lesson_data.get("lesson_generation_count", 0),
+            steps=steps_list,
+            pd_resources=lesson_data.get("pd_resources", {}),
+            keywords=lesson_data.get("keywords", []),
+            generated_at=datetime.utcnow().isoformat()
+        )
+
+        return lesson
+    async def get_lesson(self, lesson_id: str):
+        
+        response = supabase_client.client.table("lessons").select("*").eq("lesson_id", lesson_id).single().execute()
+        if response.data:
+            return Lesson(**response.data)  
+        return None
+    async def get_step_by_id(self, lesson_id: str, step_id: str) -> Step:
+        def _fetch():
+            response = (
+                supabase_client.client
+                .from_("steps")
+                .select("*")
+                .eq("lesson_id", lesson_id)
+                .eq("step_id", step_id)
+                .execute()
+            )
+            return response.data
+
+        rows = await run_in_threadpool(_fetch)
+        if not rows:
+            raise ValueError(f"Step {step_id} not found for lesson {lesson_id}")
+        row = rows[0]
+
+        # Map skills
+        skills_data = row.get("skills") or []
+        skills = [Skill(**s) for s in skills_data if s and isinstance(s, dict)]
+
+        # Map skill metadata
+        skill_metadata_data = row.get("skill_metadata") or []
+        skill_metadata_list = [
+            SkillMetadata(
+                supporting_question=sm.get("supporting_question", ""),
+                media=sm.get("media", []),
+                metadata_id=sm.get("metadata_id")
+            )
+            for sm in skill_metadata_data if sm and isinstance(sm, dict)
+        ]
+
+        # Teacher instructions
+        teacher_instructions = row.get("teacher_instructions") or []
+        teacher_instructions = [{"text": instr} if isinstance(instr, str) else instr for instr in teacher_instructions]
+
+        # Step definitions
+        step_definitions = row.get("step_definitions") or []
+        step_definitions = [{"text": s} if isinstance(s, str) else s for s in step_definitions]
+
+        return Step(
+            step_id=row.get("step_id"),
+            lesson_id=row.get("lesson_id"),
+            title=row.get("title", ""),
+            description=row.get("description", ""),
+            type=row.get("type", "SayIt"),
+            difficulty=row.get("difficulty"),
+            complexity_level=row.get("complexity_level"),
+            complexity_level_description=row.get("complexity_level_description"),
+            time_allocated_minutes=row.get("time_allocated_minutes", 10),
+            time_rationale=row.get("time_rationale", ""),
+            teacher_instructions=teacher_instructions,
+            step_definitions=step_definitions,
+            skills=skills,
+            skill_metadata=skill_metadata_list,
+            step_order=row.get("step_order", 1)
+        )
+    
+    @staticmethod
+    async def get_lesson_response_by_id(lesson_id: str, user_id: str):
+     from app.api.routes.lesson import get_keyword_definition
+     """
+     Fetch lesson by ID and build a fully enriched LessonResponse object
+     with steps, skills, skill metadata, teacher instructions, PD resources,
+     keywords (with definitions), and step_definitions as a list.
+     """
+     # --- Fetch lesson ---
+     lesson_rows = await run_in_threadpool(lambda:
+        supabase_client.client
+            .from_("lessons")
+            .select("*")
+            .eq("lesson_id", lesson_id)
+            .execute()
+     )
+     if not lesson_rows.data:
+        return None
+     lesson_data = lesson_rows.data[0]
+
+    # --- Fetch steps ---
+     steps_rows = await run_in_threadpool(lambda:
+        supabase_client.client
+            .from_("steps")
+            .select("*")
+            .eq("lesson_id", lesson_id)
+            .order("step_order")
+            .execute()
+     )
+
+     steps_list = []
+     for step_row in steps_rows.data:
+        # Fetch skills
+        skills_rows = await run_in_threadpool(lambda:
+            supabase_client.client
+                .from_("skills")
+                .select("*")
+                .eq("step_id", step_row["step_id"])
+                .execute()
+        )
+        # Fetch skill metadata
+        skill_meta_rows = await run_in_threadpool(lambda:
+            supabase_client.client
+                .from_("skill_metadata")
+                .select("*")
+                .eq("step_id", step_row["step_id"])
+                .execute()
+        )
+
+        # Flatten step_definition to list
+        step_definitions = []
+        raw_def = step_row.get("step_definition") or step_row.get("description")
+        if isinstance(raw_def, list):
+            step_definitions = [str(d) for d in raw_def if d]
+        elif isinstance(raw_def, str):
+            step_definitions = [raw_def]
+
+        # Teacher instructions: ensure list of objects with "text"
+        teacher_instructions = []
+        raw_instr = step_row.get("teacher_instructions", [])
+        for instr in raw_instr:
+            if isinstance(instr, dict) and "text" in instr:
+                teacher_instructions.append(instr)
+            elif isinstance(instr, str):
+                teacher_instructions.append({"text": instr})
+
+        # Map skills
+        skills = [
+            {
+                "name": s.get("name"),
+                "color": s.get("color"),
+                "category": s.get("category"),
+                "icon_url": s.get("icon_url"),
+                "skill_id": s.get("skill_id")
+            } for s in (skills_rows.data or [])
+        ]
+
+        # Map skill metadata
+        skill_metadata = [
+            {
+                "supporting_question": sm.get("supporting_question"),
+                "media": sm.get("media", []),
+                "metadata_id": sm.get("metadata_id")
+            } for sm in (skill_meta_rows.data or [])
+        ]
+
+        # Map step keywords
+        keywords = step_row.get("keywords", [])
+
+        steps_list.append({
+            "title": step_row.get("title", ""),
+            "description": step_row.get("description", ""),
+            "step_definitions": step_definitions,
+            "difficulty": step_row.get("difficulty", 0.5),
+            "type": step_row.get("type", ""),
+            "complexity_level": step_row.get("complexity_level", ""),
+            "complexity_level_description": step_row.get("complexity_level_description", ""),
+            "teacher_instructions": teacher_instructions,
+            "time_allocated_minutes": step_row.get("time_allocated_minutes", 0),
+            "time_rationale": step_row.get("time_rationale", ""),
+            "skills": skills,
+            "skill_metadata": skill_metadata,
+            "keywords": keywords,
+            "step_id": step_row.get("step_id"),
+            "step_order": step_row.get("step_order", 0)
+        })
+
+     # --- Enrich keywords with definitions ---
+     enriched_keywords = []
+     for kw in lesson_data.get("keywords", []):
+        word = kw.get("word") if isinstance(kw, dict) else kw
+        definition = kw.get("definition") if isinstance(kw, dict) and kw.get("definition") else ""
+        if not definition:
+            definition = await get_keyword_definition(word)
+        enriched_keywords.append({"word": word, "definition": definition})
+
+     # --- Build PD resources object ---
+     pd_resources = lesson_data.get("pd_resources", {})
+     lesson_response = {
+        "lesson_id": lesson_data.get("lesson_id"),
+        "lesson_title": lesson_data.get("lesson_title", ""),
+        "lesson_no": lesson_data.get("lesson_no", 1),
+        "topic": lesson_data.get("topic", ""),
+        "user_id": lesson_data.get("user_id"),
+        "grade": lesson_data.get("grade"),
+        "subject": lesson_data.get("subject"),
+        "organization_id": lesson_data.get("organization_id"),
+        "curriculum": lesson_data.get("curriculum"),
+        "available_time_minutes": lesson_data.get("available_time_minutes", 0),
+        "program": lesson_data.get("program"),
+        "learning_objective": lesson_data.get("learning_objective"),
+        "lesson_generation_count": lesson_data.get("lesson_generation_count", 0),
+        "steps": steps_list,
+        "pd_resources": pd_resources,
+        "keywords": enriched_keywords,
+        "generated_at": datetime.utcnow().isoformat()
+     }
+
+     return lesson_response
+    async def get_lesson_by_user_and_topic(self, user_id: str, topic: str) -> Optional[Lesson]:
+        def _check_existing():
+            response = (
+                supabase_client.client
+                .from_("lessons")
+                .select("*")
+                .eq("user_id", user_id)
+                .eq("topic", topic)
+                .limit(1)
+                .execute()
+            )
+            return response.data
+
+        existing = await run_in_threadpool(_check_existing)
+        return Lesson(**existing[0]) if existing else None
+
+    
+    
     # --- Insert new step ---
     async def insert_step(self, step: Union[Step, dict]) -> str:
         try:
@@ -102,7 +404,7 @@ class StorageService:
 
             await run_in_threadpool(_insert)
 
-            # ✅ Save skills
+            # Save skills
             if step.skills:
                 skill_rows = [
                     {
@@ -118,7 +420,7 @@ class StorageService:
                 ]
                 supabase_client.client.from_("skills").upsert(skill_rows).execute()
 
-            # ✅ Save skill metadata
+            # Save skill metadata
             if step.skill_metadata:
                 skill_meta_rows = [
                     {
@@ -140,114 +442,101 @@ class StorageService:
 
     # --- Save full lesson with steps ---
     async def save_lesson(self, lesson: Lesson) -> str:
-        try:
-            # ✅ Ensure pd_resources is always a PDResources object
-            if isinstance(lesson.pd_resources, dict):
-                pd = PDResources(**lesson.pd_resources)
-            elif isinstance(lesson.pd_resources, PDResources):
-                pd = lesson.pd_resources
-            else:
-                pd = PDResources()
+        # try:
+            # Ensure pd_resources is a PDResources object
+        if isinstance(lesson.pd_resources, dict):
+            pd_resources_obj = PDResources(**lesson.pd_resources)
+        elif isinstance(lesson.pd_resources, PDResources):
+            pd_resources_obj = lesson.pd_resources
+        else:
+            pd_resources_obj = PDResources()
 
-            lesson_data = {
+        # Prepare lesson data
+        lesson_data = {
+            "lesson_id": str(lesson.lesson_id),
+            "user_id": str(lesson.user_id),
+            "organization_id": str(lesson.organization_id) if lesson.organization_id else None,
+            "grade": lesson.grade,
+            "subject": lesson.subject,
+            "curriculum": lesson.curriculum,
+            "available_time_minutes": lesson.available_time_minutes,
+            "program": lesson.program,
+            "learning_objective": lesson.learning_objective,
+            "topic": lesson.topic,
+            "lesson_generation_count": lesson.lesson_generation_count,
+            "lesson_title": lesson.lesson_title,
+            "lesson_no": lesson.lesson_no,
+            "pd_resources": pd_resources_obj.dict(),
+            # "keywords": lesson.keywords or [],
+            "keywords": [kw.dict() if isinstance(kw, Keyword) else kw for kw in lesson.keywords],  # ✅ FIX
+
+        }
+
+        # Save lesson
+        supabase_client.client.from_("lessons").upsert(lesson_data).execute()
+
+        # Save steps, skills, and skill metadata
+        for step in lesson.steps:
+            step_obj = Step(**step) if isinstance(step, dict) else step
+            step_data = {
+                "step_id": str(step_obj.step_id),
                 "lesson_id": str(lesson.lesson_id),
-                "user_id": str(lesson.user_id),
-                "organization_id": str(lesson.organization_id) if lesson.organization_id else None,
-                "grade": lesson.grade,
-                "subject": lesson.subject,
-                "curriculum": lesson.curriculum,
-                "available_time_minutes": lesson.available_time_minutes,
-                "program": lesson.program,
-                "learning_objective": lesson.learning_objective,
-                "topic": lesson.topic,
-                "lesson_generation_count": lesson.lesson_generation_count,
-                "lesson_title": lesson.lesson_title,
-                "lesson_no": lesson.lesson_no,
-                # ✅ Store whole PDResources as JSONB
-                "pd_resources": {
-                    "links": pd.links or [],
-                    "pdfs": pd.pdfs or [],
-                    "links_with_scores": pd.links_with_scores or [],
-                    "pdfs_with_scores": pd.pdfs_with_scores or [],
-                },
-                "keywords": lesson.keywords or [],
+                "title": step_obj.title,
+                "description": step_obj.description,
+                "step_definition": step_obj.step_definitions,
+                "difficulty": step_obj.difficulty,
+                "type": step_obj.type,
+                "complexity_level": step_obj.complexity_level,
+                "complexity_level_description": step_obj.complexity_level_description,
+                "time_allocated_minutes": step_obj.time_allocated_minutes,
+                "time_rationale": step_obj.time_rationale,
+                "teacher_instructions": step_obj.teacher_instructions or [],
+                "step_order": step_obj.step_order,
             }
 
-            supabase_client.client.from_("lessons").upsert(lesson_data).execute()
+            print(step_data['step_id'])
+            print(step_data['lesson_id'])
 
-            # --- Save steps, skills, and skill metadata ---
-            for raw_step in lesson.steps:
-                step = Step(**raw_step) if isinstance(raw_step, dict) else raw_step
-                if not getattr(step, "step_id", None):
-                    raise DatabaseError("Step is missing step_id")
+            supabase_client.client.from_("steps").upsert(step_data).execute()
 
-                step_data = {
-                    "step_id": str(step.step_id),
-                    "lesson_id": str(lesson.lesson_id),
-                    "title": step.title,
-                    "description": step.description,
-                    "step_definition": step.step_definitions,
-                    "difficulty": step.difficulty,
-                    "type": step.type,
-                    "complexity_level": step.complexity_level,
-                    "complexity_level_description": step.complexity_level_description,
-                    "time_allocated_minutes": step.time_allocated_minutes,
-                    "time_rationale": step.time_rationale,
-                    "teacher_instructions": step.teacher_instructions or [],
-                    "step_order": step.step_order,
-                }
-                supabase_client.client.from_("steps").upsert(step_data).execute()
+            # Save skills
+            if step_obj.skills:
+                skill_rows = []
+                for s in step_obj.skills:
+                    skill = Skill(**s) if isinstance(s, dict) else s
+                    skill_rows.append({
+                        "skill_id": str(skill.skill_id or uuid.uuid4()),
+                        "lesson_id": str(lesson.lesson_id),
+                        "step_id": str(step_obj.step_id),
+                        "name": skill.name,
+                        "color": skill.color,
+                        "category": skill.category,
+                        "icon_url": skill.icon_url,
+                    })
+                supabase_client.client.from_("skills").upsert(skill_rows).execute()
 
-                # ✅ Save skills
-                if step.skills:
-                    skill_rows = []
-                    for s in step.skills:
-                        skill = Skill(**s) if isinstance(s, dict) else s
-                        skill_rows.append(
-                            {
-                                "skill_id": str(skill.skill_id or uuid.uuid4()),
-                                "lesson_id": str(lesson.lesson_id),
-                                "step_id": str(step.step_id),
-                                "name": skill.name,
-                                "color": skill.color,
-                                "category": skill.category,
-                                "icon_url": skill.icon_url,
-                            }
-                        )
-                    supabase_client.client.from_("skills").upsert(skill_rows).execute()
+            # Save skill metadata
+            if step_obj.skill_metadata:
+                metadata_rows = []
+                for m in step_obj.skill_metadata:
+                    metadata = SkillMetadata(**m) if isinstance(m, dict) else m
+                    metadata_rows.append({
+                        "metadata_id": str(metadata.metadata_id or uuid.uuid4()),
+                        "lesson_id": str(lesson.lesson_id),
+                        "step_id": str(step_obj.step_id),
+                        "supporting_question": metadata.supporting_question,
+                        "media": metadata.media,
+                    })
+                supabase_client.client.from_("skill_metadata").upsert(metadata_rows).execute()
 
-                # ✅ Save skill metadata
-                if step.skill_metadata:
-                    metadata_rows = []
-                    for m in step.skill_metadata:
-                        metadata = SkillMetadata(**m) if isinstance(m, dict) else m
-                        metadata_rows.append(
-                            {
-                                "metadata_id": str(metadata.metadata_id or uuid.uuid4()),
-                                "lesson_id": str(lesson.lesson_id),
-                                "step_id": str(step.step_id),
-                                "supporting_question": metadata.supporting_question,
-                                "media": metadata.media,
-                            }
-                        )
-                    supabase_client.client.from_("skill_metadata").upsert(metadata_rows).execute()
+        return str(lesson.lesson_id)
 
-            return str(lesson.lesson_id)
+        # except Exception as e:
+        #     logger.error("Error saving lesson", extra={"error": str(e)})
+        #     raise DatabaseError(f"Failed to save lesson: {str(e)}")
 
-        except Exception as e:
-            logger.error("Error saving lesson", extra={"error": str(e)})
-            raise DatabaseError(f"Failed to save lesson: {str(e)}")
 
-    # --- Fetch lesson (wrapper for repo) ---
-    async def get_lesson(self, lesson_id: str) -> Optional[Lesson]:
-        try:
-            return await self.lesson_repo.get_lesson(lesson_id)
-        except Exception as e:
-            logger.error(
-                "Error retrieving lesson",
-                extra={"error": str(e), "lesson_id": lesson_id},
-            )
-            raise DatabaseError(f"Failed to retrieve lesson: {str(e)}")
+  
 
     # --- Fetch all lessons for a user ---
     async def get_user_lessons(self, user_id: str, limit: int = 50) -> List[Lesson]:
@@ -279,7 +568,7 @@ class StorageService:
     # --- Update lesson ---
     async def update_lesson(self, lesson_id: str, user_id: str, updates: dict) -> bool:
         try:
-            lesson = await self.get_lesson(lesson_id)
+            lesson = await self.get_lesson_by_id(lesson_id)
             if not lesson or str(lesson.user_id) != str(user_id):
                 logger.warning(
                     "Unauthorized lesson update attempt",
@@ -320,76 +609,75 @@ class StorageService:
                 extra={"error": str(e), "lesson_id": lesson_id},
             )
             raise DatabaseError(f"Failed to delete lesson: {str(e)}")
+
     # --- Update existing step with skills and metadata ---
     async def update_step(self, lesson_id: str, step_id: str, updates: dict) -> bool:
-     try:
-        # --- Extract skills and metadata from updates ---
-        skills = updates.pop("skills", None)
-        skill_metadata = updates.pop("skill_metadata", None)
+        try:
+            skills = updates.pop("skills", None)
+            skill_metadata = updates.pop("skill_metadata", None)
 
-        # --- Update core step fields in 'steps' table ---
-        def _update_step():
-            response = (
-                supabase_client.client
-                .from_("steps")
-                .update(updates)
-                .eq("step_id", step_id)
-                .eq("lesson_id", lesson_id)
-                .execute()
-            )
-            return response.data
+            def _update_step():
+                response = (
+                    supabase_client.client
+                    .from_("steps")
+                    .update(updates)
+                    .eq("step_id", step_id)
+                    .eq("lesson_id", lesson_id)
+                    .execute()
+                )
+                return response.data
 
-        updated = await run_in_threadpool(_update_step)
-        if not updated:
-            logger.warning(
-                "Step update failed (not found)",
+            updated = await run_in_threadpool(_update_step)
+            if not updated:
+                logger.warning(
+                    "Step update failed (not found)",
+                    extra={"lesson_id": lesson_id, "step_id": step_id},
+                )
+                return False
+
+            # Update skills if present
+            if skills:
+                skill_rows = []
+                for s in skills:
+                    skill = Skill(**s) if isinstance(s, dict) else s
+                    skill_rows.append(
+                        {
+                            "skill_id": str(skill.skill_id or uuid.uuid4()),
+                            "lesson_id": lesson_id,
+                            "step_id": step_id,
+                            "name": skill.name,
+                            "color": skill.color,
+                            "category": skill.category,
+                            "icon_url": skill.icon_url,
+                        }
+                    )
+                supabase_client.client.from_("skills").upsert(skill_rows).execute()
+
+            # Update skill metadata if present
+            if skill_metadata:
+                metadata_rows = []
+                for m in skill_metadata:
+                    meta = SkillMetadata(**m) if isinstance(m, dict) else m
+                    metadata_rows.append(
+                        {
+                            "metadata_id": str(meta.metadata_id or uuid.uuid4()),
+                            "lesson_id": lesson_id,
+                            "step_id": step_id,
+                            "supporting_question": meta.supporting_question,
+                            "media": meta.media,
+                        }
+                    )
+                supabase_client.client.from_("skill_metadata").upsert(metadata_rows).execute()
+
+            logger.info(
+                "Step updated successfully",
                 extra={"lesson_id": lesson_id, "step_id": step_id},
             )
-            return False
+            return True
 
-        # --- Update skills if present ---
-        if skills:
-            skill_rows = []
-            for s in skills:
-                skill = Skill(**s) if isinstance(s, dict) else s
-                skill_rows.append(
-                    {
-                        "skill_id": str(skill.skill_id or uuid.uuid4()),
-                        "lesson_id": lesson_id,
-                        "step_id": step_id,
-                        "name": skill.name,
-                        "color": skill.color,
-                        "category": skill.category,
-                        "icon_url": skill.icon_url,
-                    }
-                )
-            supabase_client.client.from_("skills").upsert(skill_rows).execute()
-
-        # --- Update skill metadata if present ---
-        if skill_metadata:
-            metadata_rows = []
-            for m in skill_metadata:
-                meta = SkillMetadata(**m) if isinstance(m, dict) else m
-                metadata_rows.append(
-                    {
-                        "metadata_id": str(meta.metadata_id or uuid.uuid4()),
-                        "lesson_id": lesson_id,
-                        "step_id": step_id,
-                        "supporting_question": meta.supporting_question,
-                        "media": meta.media,
-                    }
-                )
-            supabase_client.client.from_("skill_metadata").upsert(metadata_rows).execute()
-
-        logger.info(
-            "Step updated successfully",
-            extra={"lesson_id": lesson_id, "step_id": step_id},
-        )
-        return True
-
-     except Exception as e:
-        logger.error("Error updating step", extra={"error": str(e)})
-        raise DatabaseError(f"Failed to update step: {str(e)}")
+        except Exception as e:
+            logger.error("Error updating step", extra={"error": str(e)})
+            raise DatabaseError(f"Failed to update step: {str(e)}")
 
     # --- User lesson statistics ---
     async def get_lesson_statistics(self, user_id: str) -> dict:
