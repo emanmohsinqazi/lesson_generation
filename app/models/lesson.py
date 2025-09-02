@@ -169,7 +169,8 @@ class Lesson(BaseModel):
     lesson_no: Optional[int] = 1
     steps: List[Step] = Field(default_factory=list)
     pd_resources: Optional[PDResources] = None
-    keywords: List[Keyword] = Field(default_factory=list)  # ✅ explicit model now
+    badge_objectives: List[Dict[str, Any]] = []
+    keywords: List[Keyword] = Field(default_factory=list)  
     @field_validator("topic", mode="before")
     @classmethod
     def normalize_topic(cls, v):

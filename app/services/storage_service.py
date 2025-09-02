@@ -151,6 +151,7 @@ class StorageService:
             steps=steps_list,
             pd_resources=lesson_data.get("pd_resources", {}),
             keywords=lesson_data.get("keywords", []),
+            badge_objectives=lesson_data.get("badge_objectives", []), 
             generated_at=datetime.utcnow().isoformat()
         )
 
@@ -354,6 +355,7 @@ class StorageService:
         "steps": steps_list,
         "pd_resources": pd_resources,
         "keywords": enriched_keywords,
+        "badge_objectives": lesson_data.get("badge_objectives", []), 
         "generated_at": datetime.utcnow().isoformat()
      }
 
@@ -468,7 +470,8 @@ class StorageService:
             "lesson_no": lesson.lesson_no,
             "pd_resources": pd_resources_obj.dict(),
             # "keywords": lesson.keywords or [],
-            "keywords": [kw.dict() if isinstance(kw, Keyword) else kw for kw in lesson.keywords],  # ✅ FIX
+            "keywords": [kw.dict() if isinstance(kw, Keyword) else kw for kw in lesson.keywords],  
+            "badge_objectives": lesson.badge_objectives or [],
 
         }
 
