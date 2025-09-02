@@ -22,14 +22,12 @@ from app.core.generation.lesson_generator import generate_unique_lesson_title
 from app.core.generation.get_resources_url import get_pd_resource_url, get_pd_resource_url_with_learning_objective
 from app.models.lesson import Lesson
 from app.config import settings
-
+from app.core.generation.key_learning import generate_badge_objectives
 router = APIRouter(prefix="/lessons", tags=["lesson-regeneration"])
 logger = get_logger(__name__)
 client = OpenAI(api_key=settings.openai_api_key)
-
-# Load image and PDF descriptions (same as lesson.py)
-image_desc_path = r"G:\fyp relevant\work\New folder\ai-lesson-generation\scripts\image_descriptions.json"
-pdf_desc_path = r"G:\fyp relevant\work\New folder\ai-lesson-generation\scripts\pdf_descriptions_short.json"
+image_desc_path = r"scripts/image_descriptions.json"
+pdf_desc_path = r"scripts/pdf_descriptions_short.json"
 
 with open(image_desc_path, "r", encoding="utf-8") as f:
     image_descriptions = json.load(f)
@@ -479,7 +477,11 @@ async def _update_lesson_with_new_data(
         
         # Return the updated lesson response with original title preserved
         original_title = get_lesson_attr(original_lesson, 'lesson_title', f'Lesson on {request_meta["topic"]}')
-        
+        badge_objectives = generate_badge_objectives(
+             topic=request_meta["topic"],
+             subject=request_meta["subject"],
+             grade=request_meta["grade"]
+)
         response = LessonResponse(
             lesson_id=lesson_id,
             user_id=str(get_lesson_attr(original_lesson, 'user_id')),
@@ -502,7 +504,8 @@ async def _update_lesson_with_new_data(
             keywords=keywords_list,
             generated_at=datetime.utcnow().isoformat(),
             scaffolds=transformed_lesson.get("scaffolds", []),
-            scaffold_resources=transformed_lesson.get("scaffold_resources", [])
+            scaffold_resources=transformed_lesson.get("scaffold_resources", []),
+            badge_objectives=badge_objectives
         )
         
         return response

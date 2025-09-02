@@ -236,5 +236,6 @@ class LessonResponse(BaseModel):
     steps: List[Dict[str, Any]]
     pd_resources: PDResources = Field(default_factory=PDResources)
     keywords: List[Keyword] = Field(default_factory=list)
+    badge_objectives: Optional[List[Dict]] = None
     generated_at: datetime = Field(default_factory=datetime.utcnow)
 
