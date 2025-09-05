@@ -104,6 +104,7 @@ class Step(BaseModel):
     type: str
     difficulty: Optional[float]
     step_definitions: List[Dict[str, Any]] = Field(default_factory=list)
+    step_objective: Optional[str] = None 
     step_id: str = None
     complexity_level: Optional[str]
     complexity_level_description: Optional[str]
@@ -169,7 +170,8 @@ class Lesson(BaseModel):
     lesson_no: Optional[int] = 1
     steps: List[Step] = Field(default_factory=list)
     pd_resources: Optional[PDResources] = None
-    keywords: List[Keyword] = Field(default_factory=list)  # ✅ explicit model now
+    badge_objectives: List[Dict[str, Any]] = []
+    keywords: List[Keyword] = Field(default_factory=list)  
     @field_validator("topic", mode="before")
     @classmethod
     def normalize_topic(cls, v):

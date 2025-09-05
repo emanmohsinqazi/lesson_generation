@@ -1,3 +1,4 @@
+
 import json
 import logging
 from datetime import datetime
@@ -9,6 +10,7 @@ from app.core.generation.enrich_steps import enrich_steps
 from app.core.generation.build_enhanced_lecture import enhance_lesson_with_teacher_instructions
 from app.core.generation.get_resources_url import get_skill_card_url
 from app.models.lesson import PDResources
+from app.core.generation.key_learning import generate_badge_objectives
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +73,9 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
 
         step_definition_str = _as_single_sentence(step.get("step_definition", ""))
         teacher_instructions_list = _as_string_list(step.get("teacher_instructions"))
+        
+        # Ensure step_objective is always present
+        step_objective = step.get("step_objective", f"Complete step {i} learning objectives")
 
         # Collect keywords
         step_keywords = step.get("keywords") or []
@@ -86,6 +91,7 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
             "title": step.get("title", f"Step {i}"),
             "description": step.get("description", ""),
             "step_definition": step_definition_str,
+            "step_objective": step_objective,  # Always include step_objective
             "skill": {
                 "name": skill_name,
                 "color": color,
@@ -109,6 +115,7 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
             "title": step.get("title", f"Step {i}"),
             "description": step.get("description", ""),
             "step_definition": step_definition_str,
+            "step_objective": step_objective,  # Always include step_objective
             "step_id": str(uuid4()),
             "difficulty": difficulty,
             "type": step.get("block_type", "SayIt"),
@@ -143,7 +150,11 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
         pd_resource_img_file_name=llm_output.get("pd_resource_img_file_name"),
         pd_resource_img_description=llm_output.get("pd_resource_img_description"),
     )
-
+    badge_objectives=generate_badge_objectives(
+        topic=request.get("topic"),
+        subject=request.get("subject"),
+        grade=request.get("grade")
+    )
     response = {
         "topic": request.get("topic", "Unknown Topic"),
         "grade": request.get("grade", "Unknown Grade"),
@@ -166,7 +177,8 @@ def transform_llm_output_to_lesson_response(llm_output: dict, request: dict) -> 
         "lesson_title": lesson_title,
         "lesson_no": lesson_no,
         "keywords": list(all_keywords),
-        "pd_resources": lesson_pd_resources.dict(),  # ensure JSON-serializable
+        "pd_resources": lesson_pd_resources.dict(),
+        "badge_objectives": badge_objectives,
     }
 
     if "program" in request:

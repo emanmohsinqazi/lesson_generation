@@ -36,7 +36,6 @@
 #             print(f"\n  No match found for Step {step_num}: color='{color}' skill='{skill}'")
 import os
 import json
-
 def enrich_steps(skill_block_list):
     base_dir = os.path.dirname(__file__)
     json_path = os.path.abspath(

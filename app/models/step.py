@@ -13,7 +13,7 @@ class Step(BaseModel):
 
     # Make optional, default empty list
     step_definitions: Optional[List[Dict[str, Any]]] = []
-
+    step_objective: Optional[str] = None 
     type: str
     complexity_level: Optional[str]
     time_allocated_minutes: Optional[int]

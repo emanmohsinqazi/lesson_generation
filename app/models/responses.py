@@ -111,6 +111,8 @@
 #     keywords: List[Keyword] = Field(default_factory=list)
 
 #     generated_at: datetime = Field(default_factory=datetime.utcnow)
+# Updated models/responses.py
+
 from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 from datetime import datetime
@@ -171,7 +173,6 @@ class LessonKeyword(BaseModel):
     definition: str
 
 
-
 class ScaffoldResource(BaseModel):
     id: str
     content: str
@@ -189,6 +190,7 @@ class LessonBlock(BaseModel):
     title: str
     description: str
     step_definition: str
+    step_objective: str = ""  # Make it required with default empty string
     skill: SkillMetadata
     supporting_question: Optional[str] = None
     complexity_level: str
@@ -216,8 +218,6 @@ class Keyword(BaseModel):
     definition: str
     part_of_speech: str = "unknown"
 
-    
-
 
 class LessonResponse(BaseModel):
     lesson_id: str
@@ -233,8 +233,8 @@ class LessonResponse(BaseModel):
     program: Optional[str]
     learning_objective: Optional[str]
     lesson_generation_count: int
-    steps: List[Dict[str, Any]]
+    steps: List[Dict[str, Any]]  # Each step dict should include step_objective
     pd_resources: PDResources = Field(default_factory=PDResources)
     keywords: List[Keyword] = Field(default_factory=list)
+    badge_objectives: Optional[List[Dict]] = None
     generated_at: datetime = Field(default_factory=datetime.utcnow)
-
