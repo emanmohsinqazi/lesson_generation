@@ -237,4 +237,5 @@ class LessonResponse(BaseModel):
     pd_resources: PDResources = Field(default_factory=PDResources)
     keywords: List[Keyword] = Field(default_factory=list)
     badge_objectives: Optional[List[Dict]] = None
+    thinking_lens: Optional[str] = None
     generated_at: datetime = Field(default_factory=datetime.utcnow)

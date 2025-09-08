@@ -168,6 +168,7 @@ class Lesson(BaseModel):
     lesson_id: Optional[UUID] = None
     lesson_title: Optional[str]
     lesson_no: Optional[int] = 1
+    thinking_lens: Optional[str] = None
     steps: List[Step] = Field(default_factory=list)
     pd_resources: Optional[PDResources] = None
     badge_objectives: List[Dict[str, Any]] = []

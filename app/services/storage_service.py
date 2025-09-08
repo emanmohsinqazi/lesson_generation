@@ -356,6 +356,8 @@ class StorageService:
         "pd_resources": pd_resources,
         "keywords": enriched_keywords,
         "badge_objectives": lesson_data.get("badge_objectives", []), 
+        "thinking_lens": lesson_data.get("thinking_lens", ""),
+
         "generated_at": datetime.utcnow().isoformat()
      }
 
@@ -472,6 +474,7 @@ class StorageService:
             # "keywords": lesson.keywords or [],
             "keywords": [kw.dict() if isinstance(kw, Keyword) else kw for kw in lesson.keywords],  
             "badge_objectives": lesson.badge_objectives or [],
+            "thinking_lens": lesson.thinking_lens,
 
         }
 

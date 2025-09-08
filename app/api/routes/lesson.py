@@ -436,6 +436,7 @@ import os
 import uuid
 from fastapi.encoders import jsonable_encoder
 from app.core.generation.key_learning import generate_badge_objectives
+from app.core.generation.thinking_lens_generator import generate_thinking_lens
 router = APIRouter(prefix="/lessons", tags=["lessons"])
 logger = get_logger(__name__)
 from app.config import settings
@@ -473,7 +474,8 @@ async def _save_adaptive_lesson_plan(
     pd_resources_pdfs_with_scores: Optional[List[dict]] = None,
     badge_objectives: Optional[List[dict]] = None,
     learning_objective: Optional[str] = None,
-    keywords: Optional[List[dict]] = None
+    keywords: Optional[List[dict]] = None,
+    thinking_lens: Optional[str] = None
 ):
     """Save lesson plan to storage with proper data cleaning"""
     for i, step in enumerate(steps):
@@ -531,7 +533,8 @@ async def _save_adaptive_lesson_plan(
         pd_resources_with_scores=pd_resources_with_scores,
         pd_resources_pdfs_with_scores=pd_resources_pdfs_with_scores,
         keywords=safe_keywords,
-        badge_objectives=badge_objectives
+        badge_objectives=badge_objectives,
+        thinking_lens=thinking_lens
     )
 
     await storage_service.save_lesson(lesson)
@@ -743,7 +746,7 @@ async def generate_lesson_plan_route(
             except Exception as e:
                 logger.warning("Objective/PD fetch failed", extra={"error": str(e)})
                 current_learning_objective = ""
-
+              
         # --- Generate lesson-specific keywords ---
         import random
 
@@ -776,7 +779,11 @@ async def generate_lesson_plan_route(
             "pd_resource_img_file_name": os.path.basename(img_resource["url"]) if img_resource.get("url") else None,
             "pd_resource_img_description": image_desc_dict.get(os.path.basename(img_resource["url"]), "") if img_resource.get("url") else None
         }
-
+        thinking_lens = generate_thinking_lens(
+               lesson_title=lesson_title,
+               topic=topic,
+               subject=request.subject,
+               grade=request.grade  )
         badge_objectives = generate_badge_objectives(topic=topic, subject=request.subject, grade=request.grade)
         
         await _save_adaptive_lesson_plan(
@@ -793,7 +800,8 @@ async def generate_lesson_plan_route(
             pd_resources=pd_resources_obj,
             badge_objectives=badge_objectives,
             learning_objective=current_learning_objective,
-            keywords=lesson_specific_keywords  
+            keywords=lesson_specific_keywords,
+            thinking_lens=thinking_lens  
         )
         
         responses.append(LessonResponse(
@@ -819,7 +827,8 @@ async def generate_lesson_plan_route(
             lesson_no=lesson_no,
             pd_resources=pd_resources_obj,
             keywords=lesson_specific_keywords,  
-            badge_objectives=badge_objectives 
+            badge_objectives=badge_objectives,
+            thinking_lens=thinking_lens
         ))
 
     return responses
