@@ -22,6 +22,7 @@ from app.core.generation.lesson_generator import generate_unique_lesson_title
 from app.core.generation.get_resources_url import get_pd_resource_url, get_pd_resource_url_with_learning_objective
 from app.models.lesson import Lesson
 from app.config import settings
+from app.core.generation.thinking_lens_generator import generate_thinking_lens
 from app.core.generation.key_learning import generate_badge_objectives
 router = APIRouter(prefix="/lessons", tags=["lesson-regeneration"])
 logger = get_logger(__name__)
@@ -479,6 +480,11 @@ async def _update_lesson_with_new_data(
         
         # Return the updated lesson response with original title preserved
         original_title = get_lesson_attr(original_lesson, 'lesson_title', f'Lesson on {request_meta["topic"]}')
+        thinking_lens = generate_thinking_lens(
+               lesson_title=original_title,
+               topic=topic,
+               subject=request_meta["subject"],
+               grade=request_meta["grade"],  )
         badge_objectives = generate_badge_objectives(
              topic=request_meta["topic"],
              subject=request_meta["subject"],
@@ -499,7 +505,7 @@ async def _update_lesson_with_new_data(
             metadata=transformed_lesson["metadata"],
             program=request_meta["program"],
             learning_objective=request_meta["learning_objective"],
-            lesson_title=original_title,  # Use original title, not regenerated one
+            lesson_title=original_title, 
             lesson_no=request_meta["lesson_no"],
             pd_resources=pd_resources_obj,
             steps=transformed_lesson.get("steps", []),
@@ -507,7 +513,8 @@ async def _update_lesson_with_new_data(
             generated_at=datetime.utcnow().isoformat(),
             scaffolds=transformed_lesson.get("scaffolds", []),
             scaffold_resources=transformed_lesson.get("scaffold_resources", []),
-            badge_objectives=badge_objectives
+            badge_objectives=badge_objectives,
+            thinking_lens=thinking_lens
         )
         
         return response
