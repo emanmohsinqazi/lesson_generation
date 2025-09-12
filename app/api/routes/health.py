@@ -2,7 +2,6 @@ from fastapi import APIRouter, status
 from app.models.responses import HealthResponse
 from app.database.supabase_client import supabase_client
 from app.core.generation.llm_client import llm_service
-from app.core.rag.retriever import curriculum_retriever
 from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -50,13 +49,7 @@ async def detailed_health_check():
         logger.error("LLM health check failed", error=str(e))
         health_status["llm_service"] = {"primary_client": False, "fallback_client": None}
     
-    # Check Pinecone/RAG
-    try:
-        pinecone_healthy = curriculum_retriever.health_check()
-        health_status["pinecone"] = "healthy" if pinecone_healthy else "unhealthy"
-    except Exception as e:
-        logger.error("Pinecone health check failed", error=str(e))
-        health_status["pinecone"] = "unhealthy"
+    
     
     # Determine overall health
     critical_services = ["supabase", "llm_service"]

@@ -222,7 +222,7 @@ class StorageService:
     
     @staticmethod
     async def get_lesson_response_by_id(lesson_id: str, user_id: str):
-     from app.api.routes.lesson import get_keyword_definition
+     from app.core.generation.keyword_generator import get_keyword_definition
      """
      Fetch lesson by ID and build a fully enriched LessonResponse object
      with steps, skills, skill metadata, teacher instructions, PD resources,

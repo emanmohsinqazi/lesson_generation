@@ -3,7 +3,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from contextlib import asynccontextmanager
 import uvicorn
-from app.services.lesson_pipeline import generate_enhanced_lesson_with_resources
 from app.config import settings
 from app.utils.logging import configure_logging, get_logger
 from app.utils.exceptions import (
@@ -19,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
 # Import routers
-from app.api.routes import lesson, health, resources, secure, lesson_regeneration,steps
+from app.api.routes import lesson, health, secure, lesson_regeneration,steps
 
 # Configure logging
 configure_logging()
@@ -147,7 +146,6 @@ async def structural_learning_exception_handler(request, exc):
 # Include routers
 app.include_router(health.router)
 app.include_router(lesson.router)
-app.include_router(resources.router)
 app.include_router(secure.router)
 app.include_router(lesson_regeneration.router)
 app.include_router(steps.router)

@@ -1,3 +1,4 @@
-from app.api.routes import lesson, health, resources, secure  
+
+from app.api.routes import lesson, health, secure  
 
 __all__ = ["lesson", "health", "resources", "secure", "lesson_regeneration"]

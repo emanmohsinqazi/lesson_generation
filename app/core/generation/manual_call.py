@@ -3,7 +3,7 @@
 import uuid
 import logging
 from typing import List, Dict, Any
-from app.core.generation.First_call import generate_initial_lesson
+from app.core.generation.first_call import generate_initial_lesson
 from app.core.generation.enrich_steps import enrich_steps
 from app.core.generation.build_enhanced_lecture import enhance_lesson_with_teacher_instructions
 from app.core.generation.lesson_generator import generate_unique_lesson_title

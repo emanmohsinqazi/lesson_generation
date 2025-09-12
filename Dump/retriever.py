@@ -1,7 +1,7 @@
 from pinecone import Pinecone
 from typing import List, Dict, Any, Optional
 from app.config import settings
-from app.core.rag.embedder import text_embedder
+#from Dump.embedder import text_embedder
 from app.utils.exceptions import RAGRetrievalError
 from app.utils.logging import get_logger
 

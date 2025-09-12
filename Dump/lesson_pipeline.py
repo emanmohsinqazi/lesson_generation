@@ -4,7 +4,7 @@ from typing import Dict, Any, List
 from app.utils.logging import get_logger
 from app.core.generation.prompt_builder import prompt_builder
 from app.core.generation.lesson_generator import generate_lesson_plan
-from app.core.generation.resource_fetcher import fetch_relevant_resources_for_skills
+from Dump.resource_fetcher import fetch_relevant_resources_for_skills
 import openai
 from app.config import settings
 from openai import OpenAI

@@ -1,7 +1,7 @@
 from typing import List, Dict, Any, Optional, Tuple
 from pinecone import Pinecone
 from app.config import settings
-from app.core.rag.embedder import text_embedder
+from Dump.embedder import text_embedder
 from app.utils.logging import get_logger
 
 logger = get_logger(__name__)

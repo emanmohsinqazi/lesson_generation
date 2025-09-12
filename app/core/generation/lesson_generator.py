@@ -2,10 +2,8 @@ import json
 import uuid
 import logging
 from typing import Optional, Dict, Any, List
-
 from openai import OpenAI
-
-from app.core.generation.First_call import generate_initial_lesson
+from app.core.generation.first_call import generate_initial_lesson
 from app.core.generation.enrich_steps import enrich_steps
 from app.core.generation.build_enhanced_lecture import enhance_lesson_with_teacher_instructions
 from app.config import settings
