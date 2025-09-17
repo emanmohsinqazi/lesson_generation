@@ -15,7 +15,7 @@ BADGES = [
     "Making Connections.png",
     "Staying Engaged.png",
     "Building Resilience.png",
-    "Making Connections.png"
+    
 ]
 
 s3_client = boto3.client("s3")
