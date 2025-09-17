@@ -14,7 +14,6 @@ logger = logging.getLogger(__name__)
 
 
 def load_lesson_examples():
-    """Load lesson examples from JSON file"""
     try:
         examples_path = os.path.join(os.path.dirname(__file__), "lesson_examples.json")
         with open(examples_path, 'r', encoding='utf-8') as f:
