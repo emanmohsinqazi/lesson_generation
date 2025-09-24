@@ -11,7 +11,7 @@ from openai import OpenAI
 import os
 from openai import OpenAI
 from botocore.exceptions import ClientError
-
+from supabase import create_client, Client
 client = OpenAI()
 AWS_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID")
 AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
@@ -21,6 +21,20 @@ S3_BUCKET = "structured-learning"
 SKILL_CARDS_FOLDER = "skill-cards"
 PD_RESOURCE_PREFIX = "pd_resources"
 PD_PDFS_PREFIX = "pd_pdfs"
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
+SUPABASE_URL = os.getenv("SUPABASE_URL")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
+
+# Pinecone + OpenAI
+pinecone_api_key = os.getenv("PINECONE_API_KEY")
+pinecone_env_region = os.getenv("PINECONE_ENVIRONMENT", "us-east-1")
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
+
+pc = Pinecone(api_key=pinecone_api_key)
+client = OpenAI(api_key=OPENAI_API_KEY)
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 s3 = boto3.client(
     's3',
@@ -286,6 +300,63 @@ def get_pd_resource_url_unified(topic: str = None, subject: str = None, learning
     if learning_objective:
         return get_pd_resource_url_with_learning_objective(learning_objective)
     elif topic and subject:
-        return get_pd_resource_url(topic, subject)  # Your existing function
+        return get_pd_resource_url(topic, subject)  
     else:
         raise ValueError("Either learning_objective or both topic and subject must be provided")
+def get_relevant_videos(topic: str, skill: str, step_title: str, step_description: str, top_k: int = 1):
+    """
+    Find the top_k most relevant video captions and titles from Pinecone,
+    guaranteeing a URL (Supabase first, then Pinecone metadata).
+    """
+    PINECONE_INDEX_NAME = "video-captions-index"
+    query = f"Topic: {topic.strip()} | Skill: {skill.strip()} | Step: {step_title.strip()} | Description: {step_description.strip()}"
+
+    try:
+        embedding_response = client.embeddings.create(
+            model="text-embedding-3-small",
+            input=[query]
+        )
+        query_embedding = embedding_response.data[0].embedding
+        index = pc.Index(PINECONE_INDEX_NAME)
+        matches = index.query(
+            vector=query_embedding,
+            top_k=top_k,
+            include_metadata=True
+        ).get("matches", [])
+
+        results = []
+        for match in matches:
+            video_id = match.get("id")
+            score = match.get("score", 0.0)
+
+            if not video_id:
+                continue
+
+        
+            try:
+                db_resp = supabase.table("videos").select("id,title,url").eq("id", video_id).execute()
+                if db_resp.data:
+                    row = db_resp.data[0]
+                    results.append({
+                        "id": row["id"],
+                        "title": row.get("title", "Unknown"),
+                        "url": row.get("url", ""),
+                        "score": score
+                    })
+                    continue
+            except Exception as db_err:
+                print(f"[WARN] Supabase lookup failed for {video_id}: {db_err}")
+            meta = match.get("metadata", {}) or {}
+            results.append({
+                "id": video_id,
+                "title": meta.get("title", "Unknown"),
+                "url": meta.get("url", ""), 
+                "score": score
+            })
+
+        print(f"[INFO] Found {len(results)} relevant videos for: {query}")
+        return results
+
+    except Exception as e:
+        print(f"[ERROR] Failed to retrieve relevant videos: {e}")
+        return []

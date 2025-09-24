@@ -4,7 +4,6 @@ import json
 import os
 import random
 from datetime import datetime
-
 from app.models.requests import LessonRequest
 from app.models.responses import LessonResponse
 from app.utils.logging import get_logger
@@ -12,7 +11,7 @@ from app.core.generation.lesson_generator import generate_lesson_plan
 from app.core.generation.transformer import transform_llm_output_to_lesson_response
 from app.services.storage_service import storage_service
 from app.core.generation.manual_call import generate_manual_lesson_plan
-from app.core.generation.get_resources_url import get_pd_resource_url_with_learning_objective
+from app.core.generation.get_resources_url import get_pd_resource_url_with_learning_objective, get_relevant_videos
 from app.core.generation.learning_objective_generator import generate_learning_objective
 from app.core.generation.key_learning import generate_badge_objectives
 from app.core.generation.thinking_lens_generator import generate_thinking_lens
@@ -93,7 +92,7 @@ class LessonService:
         difficulty = 0.5 if request.complexity_mode == "automatic" else request.difficulty or 0.5
         step_difficulties = [difficulty] * request.step_count
 
-        
+        # --- Generate base lesson ---
         if request.complexity_mode == "manual":
             result = await generate_manual_lesson_plan(
                 topic=topic,
@@ -124,13 +123,31 @@ class LessonService:
         if not result:
             raise Exception("Failed to generate lesson plan")
 
-        
         result = transform_llm_output_to_lesson_response(result, {
             **request.dict(),
             "difficulty": difficulty,
             "step_difficulties": step_difficulties
         })
 
+        
+        youtube_links: List[Dict[str, Any]] = []
+        seen_ids = set()
+
+        for step in result.get("steps", []):
+            step_title = step.get("title", "")
+            step_desc = step.get("description", "")
+            step_skill = step.get("skill", "")
+
+            matches = get_relevant_videos(topic, step_skill, step_title, step_desc, top_k=1)
+            for match in matches:
+                vid_id = match["id"]
+                if vid_id not in seen_ids:
+                    youtube_links.append(match)
+                    seen_ids.add(vid_id)
+
+        result["youtube_links"] = youtube_links
+
+        
         lesson_title = result.get("lesson_title", f"Lesson on {topic}")
         current_learning_objective = await self._get_or_generate_learning_objective(
             request, result, lesson_title, topic, 
@@ -143,7 +160,6 @@ class LessonService:
         for kw in lesson_specific_keywords:
             used_keywords.add(kw["word"].lower())
 
-        
         pd_resources_obj = self._prepare_pd_resources(
             all_pd_resources_pdfs_with_scores, all_pd_resources_img_with_scores
         )
@@ -158,6 +174,7 @@ class LessonService:
             subject=request.subject, 
             grade=request.grade
         )
+
         await save_adaptive_lesson_plan(
             lesson_id=lesson_id,
             request=request,
@@ -173,7 +190,8 @@ class LessonService:
             badge_objectives=badge_objectives,
             learning_objective=current_learning_objective,
             keywords=lesson_specific_keywords,
-            thinking_lens=thinking_lens
+            thinking_lens=thinking_lens,
+            youtube_links=youtube_links
         )
 
         return LessonResponse(
@@ -200,7 +218,8 @@ class LessonService:
             pd_resources=pd_resources_obj,
             keywords=lesson_specific_keywords,
             badge_objectives=badge_objectives,
-            thinking_lens=thinking_lens
+            thinking_lens=thinking_lens,
+            youtube_links=result.get("youtube_links", [])
         )
 
     async def _get_or_generate_learning_objective(

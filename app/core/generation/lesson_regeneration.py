@@ -14,7 +14,7 @@ from app.core.generation.first_call import generate_initial_lesson
 from app.core.generation.enrich_steps import enrich_steps
 from app.core.generation.build_enhanced_lecture import enhance_lesson_with_teacher_instructions
 from app.core.generation.transformer import transform_llm_output_to_lesson_response
-from app.core.generation.get_resources_url import get_pd_resource_url, get_pd_resource_url_with_learning_objective
+from app.core.generation.get_resources_url import get_pd_resource_url, get_pd_resource_url_with_learning_objective, get_relevant_videos
 from app.core.generation.thinking_lens_generator import generate_thinking_lens
 from app.core.generation.key_learning import generate_badge_objectives
 
@@ -48,7 +48,7 @@ def _get_keyword_definition_sync(keyword: str) -> str:
     prompt = f"Provide a concise and clear definition for the term: '{keyword}'."
     try:
         response = client.chat.completions.create(
-            model="gpt-4.1-mini",
+            model="gpt-4o-mini",  # Fixed model name
             messages=[
                 {"role": "system", "content": "You are a lesson generator for manual flow."},
                 {"role": "user", "content": prompt}
@@ -76,7 +76,7 @@ def _get_keyword_pos_sync(keyword: str) -> str:
     prompt = f"Identify the main part of speech of the word: '{keyword}'. Answer with only one word like 'noun', 'verb', 'adjective', etc."
     try:
         response = client.chat.completions.create(
-            model="gpt-4.1-mini",
+            model="gpt-4o-mini",  # Fixed model name
             messages=[
                 {"role": "system", "content": "You are a precise linguistic classifier."},
                 {"role": "user", "content": prompt}
@@ -217,6 +217,65 @@ def extract_lesson_parameters(existing_lesson: Any, steps_data: List[Dict[str, A
     }
 
 
+def _collect_youtube_links_for_regeneration(topic: str, final_steps: List[Dict[str, Any]], videos_per_step: int = 3) -> List[Dict[str, Any]]:
+    """
+    Collect YouTube links for lesson regeneration, similar to lesson service approach.
+    
+    Args:
+        topic: The lesson topic
+        final_steps: List of lesson steps
+        videos_per_step: Maximum videos to collect per step
+        
+    Returns:
+        List of unique video dictionaries with id, title, url, score
+    """
+    youtube_links = []
+    seen_ids = set()
+    
+    logger.info(f"Collecting YouTube links for regenerated lesson with {len(final_steps)} steps")
+    
+    for i, step in enumerate(final_steps):
+        step_title = step.get("title", "")
+        step_desc = step.get("description", "")
+        step_skill = None
+        
+        # Extract skill from different possible structures
+        if step.get("skills") and isinstance(step["skills"], list) and len(step["skills"]) > 0:
+            step_skill = step["skills"][0].get("name", "")
+        elif step.get("skill"):
+            step_skill = step.get("skill")
+        else:
+            step_skill = ""
+        
+        logger.info(f"Getting videos for regenerated step {i+1}: {step_title[:50]}...")
+        
+        try:
+            matches = get_relevant_videos(
+                topic=topic,
+                skill=step_skill,
+                step_title=step_title,
+                step_description=step_desc,
+                top_k=videos_per_step
+            )
+            
+            step_videos_added = 0
+            for match in matches:
+                vid_id = match.get("id")
+                if vid_id and vid_id not in seen_ids:
+                    youtube_links.append(match)
+                    seen_ids.add(vid_id)
+                    step_videos_added += 1
+                    
+            logger.info(f"Added {step_videos_added} videos for regenerated step {i+1}")
+            
+        except Exception as e:
+            logger.error(f"Error getting videos for regenerated step {i+1}: {e}")
+            continue
+    
+    logger.info(f"Total unique YouTube links collected for regeneration: {len(youtube_links)}")
+    return youtube_links
+
+
 async def regenerate_lesson_with_same_params(
     topic: str,
     subject: str,
@@ -228,11 +287,12 @@ async def regenerate_lesson_with_same_params(
     preferred_blocks: List[str],
     program: str,
     learning_objective: str = "",
-    existing_lesson = None
+    existing_lesson = None,
+    include_videos: bool = True  # New parameter to control video inclusion
 ) -> Dict[str, Any]:
     """
     Generate a new lesson using the same parameters as the original.
-    This reuses the existing lesson generation pipeline.
+    This reuses the existing lesson generation pipeline and includes YouTube links.
     
     Args:
         topic: Lesson topic
@@ -246,12 +306,15 @@ async def regenerate_lesson_with_same_params(
         program: Program type
         learning_objective: Learning objective
         existing_lesson: Original lesson for reference
+        include_videos: Whether to include YouTube videos
         
     Returns:
-        Dictionary containing the new lesson data
+        Dictionary containing the new lesson data with YouTube links
     """
     try:
+        logger.info(f"Starting lesson regeneration for topic: {topic}")
         
+        # 1. Generate initial lesson
         initial_lesson = generate_initial_lesson(
             topic=topic,
             subject=subject,
@@ -265,7 +328,10 @@ async def regenerate_lesson_with_same_params(
             learning_objective=learning_objective
         )
         
+        if not initial_lesson:
+            raise Exception("Failed to generate initial lesson during regeneration")
         
+        # 2. Extract skill/color information for enrichment
         skill_color_list = [
             {
                 "step": step["step"],
@@ -275,25 +341,43 @@ async def regenerate_lesson_with_same_params(
             for step in initial_lesson["steps"]
         ]
         
-        
+        # 3. Enrich the steps
         enriched_data = enrich_steps(skill_color_list)
         
-        
+        # 4. Enhance with teacher instructions
         enhanced_lesson = enhance_lesson_with_teacher_instructions(
             initial_lesson, 
             enriched_data
         )
         
-        
+        # 5. Preserve original lesson title if available
         if existing_lesson:
             original_title = get_lesson_attr(existing_lesson, 'lesson_title', f'Lesson on {topic}')
             enhanced_lesson["lesson_title"] = original_title
             logger.info(f"Keeping original lesson title: {original_title}")
         
+        # 6. Collect YouTube links if requested
+        if include_videos:
+            try:
+                final_steps = enhanced_lesson.get("lesson_plan", enhanced_lesson.get("steps", []))
+                youtube_links = _collect_youtube_links_for_regeneration(topic, final_steps, videos_per_step=3)
+                enhanced_lesson["youtube_links"] = youtube_links
+                logger.info(f"Added {len(youtube_links)} YouTube links to regenerated lesson")
+            except Exception as e:
+                logger.error(f"Error collecting YouTube links for regeneration: {e}")
+                enhanced_lesson["youtube_links"] = []
+        else:
+            enhanced_lesson["youtube_links"] = []
+        
+        # 7. Ensure required fields exist
+        enhanced_lesson.setdefault("keywords", [])
+        enhanced_lesson.setdefault("youtube_links", [])
+        
+        logger.info(f"Successfully regenerated lesson with {len(enhanced_lesson.get('lesson_plan', []))} steps and {len(enhanced_lesson.get('youtube_links', []))} videos")
         return enhanced_lesson
         
     except Exception as e:
-        logger.error(f"Error in lesson generation pipeline: {str(e)}")
+        logger.error(f"Error in lesson regeneration pipeline: {str(e)}")
         raise
 
 
@@ -368,34 +452,45 @@ async def process_keywords(keywords_data: List) -> List[Dict[str, str]]:
 
 async def replace_lesson_steps(lesson_id: str, new_lesson_data: Dict[str, Any]):
     """
-    Replace all steps for a lesson with new ones.
+    Replace all steps for a lesson with new ones, including YouTube links.
     This involves deleting old steps and creating new ones.
     
     Args:
         lesson_id: ID of the lesson to update steps for
-        new_lesson_data: New lesson data containing steps
+        new_lesson_data: New lesson data containing steps and YouTube links
     """
     try:
         from app.database.supabase_client import supabase_client
         
-      
+        # Delete existing related records
         supabase_client.client.table("skill_metadata").delete().eq("lesson_id", lesson_id).execute()
         supabase_client.client.table("skills").delete().eq("lesson_id", lesson_id).execute()
         supabase_client.client.table("steps").delete().eq("lesson_id", lesson_id).execute()
         
+        # Update lesson with YouTube links
+        youtube_links = new_lesson_data.get("youtube_links", [])
+        update_data = {
+            "youtube_links": youtube_links,
+            "updated_at": datetime.utcnow().isoformat()
+        }
         
+        try:
+            supabase_client.client.table("lessons").update(update_data).eq("lesson_id", lesson_id).execute()
+            logger.info(f"Updated lesson {lesson_id} with {len(youtube_links)} YouTube links")
+        except Exception as update_error:
+            logger.warning(f"Failed to update lesson with YouTube links: {update_error}")
+        
+        # Insert new steps
         lesson_plan = new_lesson_data.get("lesson_plan", []) if isinstance(new_lesson_data, dict) else new_lesson_data
         
         for i, step_data in enumerate(lesson_plan):
             step_definition_value = step_data.get("step_definition", "")
             if not step_definition_value and "step_definitions" in step_data:
-                
                 definitions = step_data.get("step_definitions", [])
                 if isinstance(definitions, list) and definitions:
                     step_definition_value = definitions[0] if len(definitions) == 1 else " ".join(definitions)
                 elif isinstance(definitions, str):
                     step_definition_value = definitions
-            
             
             step_id = str(uuid.uuid4())
             
@@ -422,9 +517,8 @@ async def replace_lesson_steps(lesson_id: str, new_lesson_data: Dict[str, Any]):
                 logger.error(f"Failed to insert step {step_id}: {str(step_error)}")
                 raise
             
-            
+            # Insert skills
             skills_list = step_data.get("skills", [])
-            
             
             if not skills_list and step_data.get("skill"):
                 skills_list = [{
@@ -452,7 +546,7 @@ async def replace_lesson_steps(lesson_id: str, new_lesson_data: Dict[str, Any]):
                     logger.error(f"Failed to insert skill {skill_id}: {str(skill_error)}")
                     raise
             
-            
+            # Insert skill metadata
             metadata_list = step_data.get("skill_metadata", [])
             for meta_data in metadata_list:
                 metadata_id = str(uuid.uuid4())
@@ -471,7 +565,7 @@ async def replace_lesson_steps(lesson_id: str, new_lesson_data: Dict[str, Any]):
                     raise
         
         step_count = len(lesson_plan) if lesson_plan else len(new_lesson_data)
-        logger.info(f"Successfully replaced {step_count} steps for lesson {lesson_id}")
+        logger.info(f"Successfully replaced {step_count} steps for lesson {lesson_id} with YouTube integration")
         
     except Exception as e:
         logger.error(f"Error replacing lesson steps: {str(e)}")
@@ -491,15 +585,12 @@ def calculate_lesson_parameters(existing_lesson: Any, steps_data: List[Dict[str,
     """
     step_count = len(steps_data) if steps_data else 0
     
-    
     try:
         if step_count > 0:
             if hasattr(steps_data[0], 'difficulty'):
-                
                 total_difficulty = sum(step.difficulty for step in steps_data)
                 preferred_blocks = list(set(step.type for step in steps_data))
             else:
-                
                 total_difficulty = sum(step.get('difficulty', 0.5) for step in steps_data)
                 preferred_blocks = list(set(step.get('type', 'SayIt') for step in steps_data))
             average_difficulty = total_difficulty / step_count

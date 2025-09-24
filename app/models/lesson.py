@@ -152,7 +152,12 @@ class PDResources(BaseModel):
     pd_resource_img_score: Optional[float] = None
     pd_resource_img_file_name: Optional[str] = None
     pd_resource_img_description: Optional[str] = None
-
+class YouTubeVideo(BaseModel):
+    id: str
+    title: str
+    url: str
+    score: Optional[float] = None
+    
 
 class Lesson(BaseModel):
     user_id: str 
@@ -171,6 +176,7 @@ class Lesson(BaseModel):
     thinking_lens: Optional[str] = None
     steps: List[Step] = Field(default_factory=list)
     pd_resources: Optional[PDResources] = None
+    youtube_links: List[YouTubeVideo] = Field(default_factory=list)
     badge_objectives: List[Dict[str, Any]] = []
     keywords: List[Keyword] = Field(default_factory=list)  
     @field_validator("topic", mode="before")

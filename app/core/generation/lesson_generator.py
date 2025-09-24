@@ -7,7 +7,7 @@ from app.core.generation.first_call import generate_initial_lesson
 from app.core.generation.enrich_steps import enrich_steps
 from app.core.generation.build_enhanced_lecture import enhance_lesson_with_teacher_instructions
 from app.config import settings
-
+from app.core.generation.get_resources_url import get_relevant_videos
 client = OpenAI(api_key=settings.openai_api_key)
 logger = logging.getLogger(__name__)
 
@@ -128,7 +128,6 @@ def _normalize_enhanced_to_lesson_plan(enhanced: Dict[str, Any]) -> List[Dict[st
 
     return normalized_lp
 
-
 async def generate_lesson_plan(
     topic: str,
     subject: str,
@@ -148,7 +147,7 @@ async def generate_lesson_plan(
       3) Enhance with descriptions/instructions
       4) Normalize step_definition
       5) Generate unique lesson_title
-      6) Ensure keywords always present
+      6) Attach relevant YouTube links
     """
     try:
         if preferred_blocks is None:
@@ -168,18 +167,37 @@ async def generate_lesson_plan(
             learning_objective=learning_objective
         )
 
+        # Normalize & enrich
         initial_steps = _normalize_initial_to_steps(initial)
         skill_color_list = [
             {"step": s.get("step"), "skill": s.get("skill"), "color": s.get("color")}
             for s in initial_steps
         ]
         enrichment = enrich_steps(skill_color_list)
-
         enhanced = enhance_lesson_with_teacher_instructions(initial, enrichment)
         final_steps = _normalize_enhanced_to_lesson_plan(enhanced)
+
+        # Generate lesson title
         enhanced["lesson_title"] = generate_unique_lesson_title(topic, subject, grade, final_steps)
+
         if "keywords" not in enhanced or not isinstance(enhanced["keywords"], list):
             enhanced["keywords"] = []
+
+        # --- Collect YouTube links for each step ---
+        youtube_links: List[str] = []
+        for step in final_steps:
+            step_title = step.get("title", "")
+            step_desc = step.get("description", "")
+            step_skill = step.get("skill", "")
+
+            matches = get_relevant_videos(topic, step_skill, step_title, step_desc, top_k=1)
+
+            # Always extend with valid URLs
+            youtube_links.extend([m["url"] for m in matches if m.get("url")])
+
+        enhanced["youtube_links"] = youtube_links
+
+        # Generation metadata
         enhanced["generation_info"] = {
             "generation_id": str(uuid.uuid4()),
             "model_used": "gpt-4o",
@@ -198,6 +216,8 @@ async def generate_lesson_plan(
             "lesson_count": 1,
             "step_count": len(initial_steps),
         }
+
+        # Defaults
         enhanced.setdefault("topic", topic)
         enhanced.setdefault("subject", subject)
         enhanced.setdefault("grade", grade)

@@ -142,6 +142,12 @@ async def remix_step_logic(lesson_id: str, step_id: str, current_user: str):
         logger.error("Step remix failed", extra={"error": str(e)})
         raise HTTPException(status_code=500, detail=f"Step remix failed: {str(e)}")
 
+COMPLEXITY_LEVELS = {
+    "Getting Started": "Simple, straightforward tasks with basic engagement.",
+    "Thinking Harder": "Requires more detail, connections, or deeper thinking.",
+    "Stretching Thinking": "Most challenging tasks requiring higher-order reasoning.",
+}
+
 async def add_step_logic(lesson_id: str, current_user: str):
     lesson: Lesson = await storage_service.get_lesson_by_id(lesson_id)
     if not lesson:
@@ -184,6 +190,16 @@ async def add_step_logic(lesson_id: str, current_user: str):
         steps = lesson.steps or []
         step_order = len(steps) + 1
 
+        # ✅ Ensure valid complexity assignment
+        complexity_level = new_step_data.get("complexity_level")
+        complexity_desc = new_step_data.get("complexity_level_description")
+
+        if not complexity_level or complexity_level not in COMPLEXITY_LEVELS:
+            complexity_level = random.choice(list(COMPLEXITY_LEVELS.keys()))
+            complexity_desc = COMPLEXITY_LEVELS[complexity_level]
+        else:
+            complexity_desc = complexity_desc or COMPLEXITY_LEVELS.get(complexity_level, "")
+
         step_insert_data = {
             "step_id": new_step_id,
             "lesson_id": lesson_id,
@@ -192,8 +208,8 @@ async def add_step_logic(lesson_id: str, current_user: str):
             "description": new_step_data.get("description", ""),
             "step_definition": step_definition,
             "type": new_step_data.get("type", "SayIt"),
-            "complexity_level": new_step_data.get("complexity_level", "Getting Started"),
-            "complexity_level_description": new_step_data.get("complexity_level_description", ""),
+            "complexity_level": complexity_level,
+            "complexity_level_description": complexity_desc,
             "teacher_instructions": new_step_data.get("teacher_instructions", []),
             "time_allocated_minutes": new_step_data.get("time_allocated_minutes", 10),
             "time_rationale": new_step_data.get("time_rationale", ""),

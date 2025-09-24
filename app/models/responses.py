@@ -132,7 +132,11 @@ class SkillColor(str, Enum):
     ORANGE = "Orange"
     RED = "Red"
 
-
+class YouTubeVideo(BaseModel):
+    id: str
+    title: str
+    url: str
+    score: Optional[float] = None
 class BlockType(str, Enum):
     MAP_IT = "MapIt"
     SAY_IT = "SayIt"
@@ -235,6 +239,7 @@ class LessonResponse(BaseModel):
     lesson_generation_count: int
     steps: List[Dict[str, Any]]  # Each step dict should include step_objective
     pd_resources: PDResources = Field(default_factory=PDResources)
+    youtube_links: List[YouTubeVideo] = Field(default_factory=list)
     keywords: List[Keyword] = Field(default_factory=list)
     badge_objectives: Optional[List[Dict]] = None
     thinking_lens: Optional[str] = None

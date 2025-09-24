@@ -26,13 +26,13 @@ async def save_adaptive_lesson_plan(
     badge_objectives: Optional[List[dict]] = None,
     learning_objective: Optional[str] = None,
     keywords: Optional[List[dict]] = None,
-    thinking_lens: Optional[str] = None
+    thinking_lens: Optional[str] = None,
+    youtube_links: Optional[List[dict]] = None,  
 ):
     """Save lesson plan to storage with proper data cleaning"""
     for i, step in enumerate(steps):
         step["step_order"] = i + 1
 
-        
         if "step_objective" not in step or not step["step_objective"]:
             step["step_objective"] = f"Complete step {i + 1} of the lesson"
 
@@ -55,6 +55,7 @@ async def save_adaptive_lesson_plan(
     pd_resources_with_scores = pd_resources_with_scores or []
     pd_resources_pdfs_with_scores = pd_resources_pdfs_with_scores or []
     badge_objectives = badge_objectives or []
+    youtube_links = youtube_links or []   
 
     safe_keywords = []
     if keywords:
@@ -88,7 +89,11 @@ async def save_adaptive_lesson_plan(
         keywords=safe_keywords,
         badge_objectives=badge_objectives,
         thinking_lens=thinking_lens,
+        youtube_links=youtube_links,   
     )
 
     await storage_service.save_lesson(lesson)
-    logger.info(f"Saved lesson {lesson_title} with {len(safe_keywords)} keywords")
+    logger.info(
+        f"Saved lesson {lesson_title} with {len(safe_keywords)} keywords "
+        f"and {len(youtube_links)} YouTube videos"
+    )
